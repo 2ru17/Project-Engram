@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform, AnimatePresence } from "motion/react";
-import { animate } from "animejs";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { useTheme } from "@/components/ThemeProvider";
@@ -18,6 +17,8 @@ import {
   type StarDomainId,
   type CourseTrack,
 } from "@/lib/course-registry";
+import { STRAND_REGISTRY } from "@/lib/strands";
+import ContinueStudyingStrip from "@/components/ContinueStudyingStrip";
 
 interface BentoLayoutConfig {
   spanClass: string;
@@ -115,7 +116,6 @@ export default function HomePage() {
   const { tier, setTier, completedCount, setSyncModalOpen } = useStudyPlan();
 
   const heroRef = useRef<HTMLDivElement | null>(null);
-  const katanaDividerRef = useRef<SVGSVGElement | null>(null);
   const { scrollY, scrollYProgress } = useScroll();
 
   // Multi-layer parallax scroll choreography
@@ -131,20 +131,6 @@ export default function HomePage() {
   const [currentPage, setCurrentPage] = useState(0);
   const ITEMS_PER_PAGE = 7;
 
-  useEffect(() => {
-    setCurrentPage(0);
-  }, [activeDomain, activeTrack]);
-
-  useEffect(() => {
-    if (katanaDividerRef.current && universe === "cyber-zen") {
-      animate(katanaDividerRef.current.querySelectorAll("line, polygon"), {
-        opacity: [0, 1],
-        duration: 1200,
-        easing: "cubicBezier(0.16, 1, 0.3, 1)",
-      });
-    }
-  }, [universe]);
-
   const filteredCourses = COURSE_REGISTRY.filter((c) => {
     const matchesDomain = activeDomain === "all" || c.category === activeDomain;
     const matchesTrack = activeTrack === "all" || c.track === activeTrack;
@@ -152,9 +138,10 @@ export default function HomePage() {
   });
 
   const totalPages = Math.ceil(filteredCourses.length / ITEMS_PER_PAGE) || 1;
+  const safePage = Math.min(currentPage, totalPages - 1);
   const currentCourses = filteredCourses.slice(
-    currentPage * ITEMS_PER_PAGE,
-    (currentPage + 1) * ITEMS_PER_PAGE
+    safePage * ITEMS_PER_PAGE,
+    (safePage + 1) * ITEMS_PER_PAGE
   );
 
   const handlePrevPage = () => {
@@ -329,7 +316,7 @@ export default function HomePage() {
               <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold uppercase tracking-[-0.03em] text-[#0A0A09] leading-[0.96] mb-6">
                 PROJECT
                 <br />
-                <span className="text-[#0D5C3A]">ENGRAM</span> // ARCHIVE
+                <span className="text-[#0D5C3A]">ENGRAM</span>{" // ARCHIVE"}
               </h1>
 
               <p className="text-sm sm:text-base text-[#1A1917] max-w-xl leading-relaxed font-mono">
@@ -509,8 +496,10 @@ export default function HomePage() {
             </p>
 
             {/* Divider */}
-            <svg
-              ref={katanaDividerRef}
+            <motion.svg
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
               className="w-[min(540px,85vw)] h-5 my-4"
               viewBox="0 0 540 20"
               fill="none"
@@ -539,7 +528,7 @@ export default function HomePage() {
                 stroke="var(--zen-steel)"
                 strokeWidth="1"
               />
-            </svg>
+            </motion.svg>
 
             {/* Telemetry Ribbon */}
             <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 font-mono text-xs tracking-[0.16em] uppercase text-[var(--zen-ink-muted)] mt-2 mb-8">
@@ -608,7 +597,7 @@ export default function HomePage() {
               </p>
             )}
             <p className="text-xs sm:text-sm font-mono tracking-[0.2em] uppercase text-[var(--zen-ink-muted)]">
-              // Procrastination is heaven&apos;s retribution for potential.
+              {"// Procrastination is heaven's retribution for potential."}
             </p>
           </motion.div>
         </section>
@@ -948,12 +937,17 @@ export default function HomePage() {
         >
           <div>
             <span className="text-xs font-mono tracking-[0.3em] text-[var(--zen-ink-muted)] uppercase block mb-1.5">
-              {universe === "cyber-zen"
-                ? "体系的課程 // SUBJECT CURRICULUM"
-                : universe === "neo-brutalism"
+              {universe === "cyber-zen" ? (
+                <>
+                  <span lang="ja" translate="no">
+                    体系的課程
+                  </span>
+                  {" // DEGREE OVERVIEW"}
+                </>
+              ) : universe === "neo-brutalism"
                 ? `DATABASE // ${TOTAL_COURSE_COUNT} COURSE MODULES`
                 : universe === "minimalism"
-                ? "02 // CURRICULUM INDEX"
+                ? "02 // DEGREE OVERVIEW"
                 : universe === "parallax"
                 ? `SECTOR MATRIX // ${TOTAL_COURSE_COUNT} COURSES`
                 : "SECT. 02 // CURRICULAR MATRIX"}
@@ -966,9 +960,12 @@ export default function HomePage() {
             </h2>
           </div>
           <p className="text-xs font-mono tracking-wider text-[var(--zen-ink-muted)]">
-            PAGE {currentPage + 1} OF {totalPages} · {filteredCourses.length} COURSES · {TOTAL_MONOGRAPH_COUNT} MONOGRAPHS
+            Page {currentPage + 1} of {totalPages} · {filteredCourses.length} Courses · {TOTAL_MONOGRAPH_COUNT} Monographs
           </p>
         </div>
+
+        {/* Continue Studying Strip (Last 5 Visited Monographs — hidden when empty) */}
+        <ContinueStudyingStrip className="mb-8" />
 
         {/* Study Plan Tier & Stateless EG2 Sync Bar */}
         <div className="max-w-4xl mx-auto mb-8 p-3.5 rounded-xl border border-[var(--zen-border)] bg-[var(--zen-card)] flex flex-col sm:flex-row items-center justify-between gap-3 universe-card">
@@ -1010,7 +1007,10 @@ export default function HomePage() {
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveDomain(tab.id as any)}
+              onClick={() => {
+                setActiveDomain(tab.id as any);
+                setCurrentPage(0);
+              }}
               className={`px-4 py-2 text-xs font-mono tracking-wider transition-all rounded-md border flex items-center gap-2 ${
                 activeDomain === tab.id
                   ? universe === "neo-brutalism"
@@ -1037,7 +1037,10 @@ export default function HomePage() {
           ].map((chip) => (
             <button
               key={chip.id}
-              onClick={() => setActiveTrack(chip.id as any)}
+              onClick={() => {
+                setActiveTrack(chip.id as any);
+                setCurrentPage(0);
+              }}
               className={`px-3 py-1.5 text-[11px] font-mono tracking-wider transition-all rounded-full border ${
                 activeTrack === chip.id
                   ? "border-[var(--zen-cyan)] text-[var(--zen-cyan)] bg-[var(--zen-cyan)]/15 font-semibold"
@@ -1369,6 +1372,243 @@ export default function HomePage() {
             </div>
           </div>
         )}
+
+        {/* ====================================================================
+            SPECIAL STRANDS STRIP (Non-Year Practice Tracks)
+            ==================================================================== */}
+        <div
+          id="strands"
+          className="mt-20 pt-14 border-t border-[var(--zen-border)]"
+        >
+          <div
+            className={`mb-8 ${
+              universe === "minimalism" ||
+              universe === "neo-brutalism" ||
+              universe === "broken-grid"
+                ? "text-left flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--zen-border)] pb-4"
+                : "flex flex-col sm:flex-row sm:items-end justify-between gap-4"
+            }`}
+          >
+            <div>
+              <span className="text-xs font-mono tracking-[0.3em] text-[var(--zen-cyan)] uppercase block mb-1.5 font-semibold">
+                {universe === "cyber-zen"
+                  ? "特別領域 // NON-YEAR PRACTICE TRACKS"
+                  : universe === "neo-brutalism"
+                  ? "SYS.STRANDS // SPECIALIZED TRACKS"
+                  : universe === "minimalism"
+                  ? "03 // SPECIAL STRANDS"
+                  : universe === "parallax"
+                  ? "OUTER CONSTELLATION // SPECIAL STRANDS"
+                  : "SECT. 03 // SPECIAL STRANDS"}
+              </span>
+              <h3
+                className="text-xl sm:text-3xl tracking-[0.12em] font-bold text-[var(--zen-snow)] uppercase"
+                style={{ fontFamily: "var(--font-zen-display, serif)" }}
+              >
+                SPECIAL STRANDS
+              </h3>
+            </div>
+            <p className="text-xs font-mono tracking-wider text-[var(--zen-ink-muted)] uppercase">
+              {STRAND_REGISTRY.filter((s) => s.status === "active").length} ACTIVE ·{" "}
+              {STRAND_REGISTRY.filter((s) => s.status === "coming-soon").length} COMING SOON
+            </p>
+          </div>
+
+          <div
+            className={
+              universe === "minimalism"
+                ? "grid grid-cols-1 lg:grid-cols-3 border-t border-l border-[var(--zen-border)]"
+                : "grid grid-cols-1 lg:grid-cols-3 gap-5 universe-bento-grid"
+            }
+          >
+            {STRAND_REGISTRY.map((strand, idx) => {
+              const isComingSoon = strand.status === "coming-soon";
+              const domainMeta =
+                STAR_DOMAINS[strand.domainId] || STAR_DOMAINS.security;
+              const codeIdx = `S-0${idx + 1}`;
+
+              if (isComingSoon) {
+                return (
+                  <div
+                    key={strand.slug}
+                    aria-disabled="true"
+                    className={
+                      universe === "minimalism"
+                        ? "relative border-r border-b border-[var(--zen-border)] bg-[var(--zen-card)]/60 p-6 sm:p-7 flex flex-col justify-between opacity-75 select-none"
+                        : universe === "neo-brutalism"
+                        ? "relative border-[3px] border-dashed border-[#0A0A0A]/55 bg-[#F4F3EE]/80 p-6 flex flex-col justify-between opacity-80 select-none"
+                        : universe === "broken-grid"
+                        ? "relative border border-dashed border-[#141413]/45 bg-[#EAE6DF]/70 p-6 sm:p-7 flex flex-col justify-between opacity-80 select-none"
+                        : "relative rounded-2xl border border-dashed border-[var(--zen-border)] bg-[var(--zen-card)]/55 p-6 sm:p-7 flex flex-col justify-between opacity-75 select-none"
+                    }
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="w-2 h-2 rotate-45 border shrink-0"
+                            style={{ borderColor: domainMeta.color }}
+                            aria-hidden="true"
+                          />
+                          <span className="px-2 py-0.5 text-[10px] font-mono tracking-widest uppercase border border-[var(--zen-border)] text-[var(--zen-ink-muted)]">
+                            {strand.domain}
+                          </span>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 text-[9px] font-mono tracking-widest uppercase font-bold ${
+                            universe === "neo-brutalism"
+                              ? "border-[2px] border-[#0A0A0A]/50 bg-[#FFFFFF] text-[#0A0A0A]"
+                              : "border border-[var(--zen-border)] bg-[var(--zen-void)]/60 text-[var(--zen-ink-muted)]"
+                          }`}
+                        >
+                          COMING SOON
+                        </span>
+                      </div>
+
+                      <h4
+                        className="text-base sm:text-lg font-semibold tracking-wide text-[var(--zen-ink-muted)] mb-2 leading-snug"
+                        style={{ fontFamily: "var(--font-zen-display, serif)" }}
+                      >
+                        {strand.title}
+                      </h4>
+
+                      <p className="text-xs text-[var(--zen-ink-muted)]/85 leading-relaxed line-clamp-3">
+                        {strand.desc}
+                      </p>
+                    </div>
+
+                    <div className="mt-5 pt-3.5 border-t border-dashed border-[var(--zen-border)]/50 flex items-center justify-between text-[10px] font-mono text-[var(--zen-ink-muted)] uppercase tracking-wider">
+                      <span>{`${codeIdx} // PLANNED STRAND`}</span>
+                      <span>LOCKED</span>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  key={strand.slug}
+                  className={
+                    universe === "minimalism"
+                      ? "relative border-r border-b border-[var(--zen-border)] bg-[var(--zen-card)] hover:bg-[var(--zen-card-hover)] transition-colors flex flex-col justify-between"
+                      : universe === "neo-brutalism"
+                      ? "universe-card relative border-[3px] border-[#0A0A0A] bg-[#FFFFFF] shadow-[6px_6px_0px_#0A0A0A] flex flex-col justify-between overflow-hidden"
+                      : universe === "broken-grid"
+                      ? "universe-card relative border border-[#141413] bg-[#F4F1EA] shadow-[6px_6px_0px_#0D5C3A] flex flex-col justify-between"
+                      : "universe-card relative rounded-2xl border border-[var(--zen-cyan)]/45 bg-[var(--zen-card)] hover:border-[var(--zen-cyan)] transition-all duration-300 group flex flex-col justify-between overflow-hidden"
+                  }
+                >
+                  {universe === "neo-brutalism" && (
+                    <div className="px-5 py-1.5 bg-[#0A0A0A] border-b-[2px] border-[#0A0A0A] flex items-center justify-between font-mono text-[10px] font-bold text-[#FFFFFF]">
+                      <span>STRAND // {codeIdx}</span>
+                      <span className="text-[#F4F3EE]">ACTIVE · {strand.categories.length} CATS</span>
+                    </div>
+                  )}
+
+                  {universe === "broken-grid" && (
+                    <div className="absolute -top-3 left-5 bg-[#0D5C3A] text-[#FFFFFF] px-2.5 py-0.5 font-mono text-[9px] tracking-widest uppercase font-bold z-20">
+                      {`${codeIdx} // ACTIVE STRAND`}
+                    </div>
+                  )}
+
+                  {universe === "cyber-zen" && (
+                    <span
+                      className="pointer-events-none absolute -right-1 -bottom-3 text-7xl font-serif text-[var(--zen-snow)] opacity-[0.03] group-hover:opacity-[0.07] transition-opacity select-none"
+                      style={{ fontFamily: "var(--font-zen-brush, serif)" }}
+                      aria-hidden="true"
+                    >
+                      防
+                    </span>
+                  )}
+
+                  <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between relative z-10">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`px-2.5 py-0.5 text-[10px] font-mono tracking-widest font-bold uppercase ${
+                              universe === "neo-brutalism"
+                                ? "bg-[#C5221F] text-[#FFFFFF]"
+                                : "text-[var(--zen-cyan)] border border-[var(--zen-cyan)]/50 bg-[var(--zen-cyan)]/10"
+                            }`}
+                          >
+                            {strand.shortTitle}
+                          </span>
+                          <span className="px-2 py-0.5 text-[10px] font-mono tracking-wider text-[var(--zen-ink-muted)] border border-[var(--zen-border)] uppercase">
+                            {strand.domain}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-mono text-[var(--zen-cyan)] font-semibold uppercase tracking-wider">
+                          {strand.categories.length} CATEGORIES
+                        </span>
+                      </div>
+
+                      <h4
+                        className="text-base sm:text-xl font-semibold tracking-wide text-[var(--zen-snow)] mb-2 leading-snug"
+                        style={{ fontFamily: "var(--font-zen-display, serif)" }}
+                      >
+                        <Link
+                          href={strand.href}
+                          className="hover:text-[var(--zen-cyan)] transition-colors focus-visible:outline-none focus-visible:underline"
+                        >
+                          {strand.title}
+                        </Link>
+                      </h4>
+
+                      <p className="text-xs text-[var(--zen-ink-muted)] leading-relaxed line-clamp-3 mb-4">
+                        {strand.desc}
+                      </p>
+
+                      {/* External Reference Pills */}
+                      {strand.resources.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                          {strand.resources.map((res) => (
+                            <a
+                              key={res.url}
+                              href={res.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-mono tracking-wider transition-all ${
+                                universe === "neo-brutalism"
+                                  ? "border-[2px] border-[#0A0A0A] bg-[#F4F3EE] hover:bg-[#0A0A0A] text-[#0A0A0A] hover:text-[#FFFFFF] font-bold"
+                                  : universe === "minimalism"
+                                  ? "border border-[var(--zen-border)] text-[var(--zen-snow)] hover:opacity-70"
+                                  : "rounded-full border border-[var(--zen-cyan)]/40 bg-[var(--zen-cyan)]/10 hover:bg-[var(--zen-cyan)]/20 text-[var(--zen-cyan)] hover:text-[var(--zen-snow)]"
+                              }`}
+                            >
+                              <span>{res.label}</span>
+                              <span aria-hidden="true">↗</span>
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-5 pt-3.5 border-t border-[var(--zen-border)]/50 flex items-center justify-between gap-3">
+                      <span className="font-mono text-[10px] text-[var(--zen-ink-muted)] uppercase tracking-wider">
+                        ACTIVE STRAND · {strand.relatedCourses.length} COURSE LINKS
+                      </span>
+                      <Link
+                        href={strand.href}
+                        aria-label={`Open ${strand.title} strand hub`}
+                        className={
+                          universe === "neo-brutalism"
+                            ? "inline-flex items-center gap-1.5 px-3 py-1 bg-[#C5221F] hover:bg-[#0A0A0A] text-[#FFFFFF] border-[2px] border-[#0A0A0A] text-[10px] font-mono font-bold tracking-wider uppercase transition-colors"
+                            : universe === "minimalism"
+                            ? "inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[var(--zen-snow)] pb-0.5 border-b border-[var(--zen-snow)] hover:opacity-60 transition-opacity"
+                            : "inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--zen-cyan)]/50 bg-[var(--zen-void)] hover:bg-[var(--zen-cyan)] hover:text-[var(--zen-void)] text-[10px] font-mono tracking-wider text-[var(--zen-cyan)] uppercase transition-all"
+                        }
+                      >
+                        <span>OPEN STRAND</span>
+                        <span>{universe === "minimalism" ? "↗" : "→"}</span>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       {/* ======================================================================
@@ -1476,7 +1716,7 @@ export default function HomePage() {
               href="https://buymeacoffee.com/2ru17"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-amber-400/90 hover:text-amber-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zen-cyan)] rounded px-1"
+              className="inline-flex items-center gap-1.5 text-[var(--zen-status-warn)] hover:text-[var(--zen-status-warn)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zen-cyan)] rounded px-1"
             >
               <svg
                 className="w-3 h-3"
