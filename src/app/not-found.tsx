@@ -37,7 +37,7 @@ export default function NotFound() {
       return;
     }
     if (targetMode === "simulators") {
-      router.push(`/simulators?id=${encodeURIComponent(cleaned)}`);
+      router.push(`/simulators?sim=${encodeURIComponent(cleaned)}`);
     } else {
       router.push(`/notes?view=directory&q=${encodeURIComponent(cleaned)}`);
     }
@@ -127,7 +127,7 @@ export default function NotFound() {
         <div className="w-full rounded-lg border border-[var(--zen-border)] bg-[var(--zen-void)]/85 px-4 py-3 text-left font-mono text-xs mb-6 space-y-1">
           <div className="flex items-center justify-between text-[10px] text-[var(--zen-ink-muted)] uppercase tracking-wider">
             <span>WORKBENCH DIAGNOSTIC // ROUTE_MISS</span>
-            <span className="text-rose-400 font-semibold">STATUS 404</span>
+            <span className="text-[var(--zen-status-err)] font-semibold">STATUS 404</span>
           </div>
           <div className="text-[var(--zen-frost)] break-all">
             <span className="text-[var(--zen-cyan)]">$</span>{" "}
