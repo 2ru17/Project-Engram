@@ -55,6 +55,10 @@ const DUMMY_PATTERNS = [
 ];
 
 const EMOJI_REGEX = /[\u{1F300}-\u{1FAFF}\u{2B50}]/u;
+const UNICODE_BOX_DRAWING_REGEX = /[┌┐└┘│─├┤┬┴┼═║╔╗╚╝▼▲►◄]/;
+const ASCII_BOX_BORDER_REGEX = /\+[-=]{3,}\+|\|[-=]{3,}\|/;
+const MULTILINE_PIPE_BOX_LINE_REGEX = /^\s*\|.+\|\s*$/;
+const TEXT_LIKE_LANGS = new Set(["", "text", "txt", "ascii", "plaintext"]);
 
 // --- Deterministic Assessment Parser (mirrored from src/lib/mcq-parser.ts) ---
 
@@ -861,15 +865,320 @@ function validateMermaidBlocks(content, relPath) {
   return errors;
 }
 
-async function runGate1Directories(dirs, allFiles) {
+function validateCodeBlocksAndDiagrams(content, relPath) {
+  const errors = [];
+  let asciiDiagramHits = 0;
+  let untaggedFenceHits = 0;
+
+  const lines = content.replace(/\r\n?/g, "\n").split("\n");
+  let inFence = false;
+  let fenceChar = "";
+  let fenceLen = 0;
+  let fenceLang = "";
+  let startLine = 0;
+  let blockLines = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const lineNum = i + 1;
+    const stripped = lines[i].replace(/^ {0,3}/, "");
+
+    if (!inFence) {
+      const openMatch = stripped.match(/^(`{3,}|~{3,})(.*)$/);
+      if (openMatch) {
+        const marker = openMatch[1];
+        const rawInfo = openMatch[2].trim();
+        // Backtick info strings cannot contain backticks per CommonMark (avoids inline code false positives)
+        if (marker[0] === "`" && rawInfo.includes("`")) {
+          continue;
+        }
+        inFence = true;
+        fenceChar = marker[0];
+        fenceLen = marker.length;
+        fenceLang = rawInfo ? rawInfo.split(/\s+/)[0].toLowerCase() : "";
+        startLine = lineNum;
+        blockLines = [];
+
+        if (!fenceLang) {
+          untaggedFenceHits++;
+          errors.push(
+            `[Gate 5] ${relPath}:${lineNum}: Untagged fenced code block (declare an explicit language tag or "mermaid").`
+          );
+        }
+      }
+    } else {
+      const closeMatch = stripped.match(/^(`{3,}|~{3,})\s*$/);
+      if (closeMatch && closeMatch[1][0] === fenceChar && closeMatch[1].length >= fenceLen) {
+        if (TEXT_LIKE_LANGS.has(fenceLang)) {
+          const body = blockLines.join("\n");
+          const label = fenceLang || "untagged";
+          let blockFlagged = false;
+
+          if (UNICODE_BOX_DRAWING_REGEX.test(body)) {
+            blockFlagged = true;
+            errors.push(
+              `[Gate 5] ${relPath}:${startLine}: Forbidden Unicode box-drawing diagram inside \`${label}\` code block (convert to Mermaid v12 or GFM Markdown table).`
+            );
+          }
+
+          if (ASCII_BOX_BORDER_REGEX.test(body)) {
+            blockFlagged = true;
+            errors.push(
+              `[Gate 5] ${relPath}:${startLine}: Forbidden ASCII box-border diagram inside \`${label}\` code block (convert to Mermaid v12 or GFM Markdown table).`
+            );
+          }
+
+          const pipeLineCount = blockLines.filter((l) => MULTILINE_PIPE_BOX_LINE_REGEX.test(l)).length;
+          if (pipeLineCount >= 2) {
+            blockFlagged = true;
+            errors.push(
+              `[Gate 5] ${relPath}:${startLine}: Forbidden multi-line ASCII pipe box inside \`${label}\` code block (convert to Mermaid v12 or GFM Markdown table).`
+            );
+          }
+
+          if (blockFlagged) {
+            asciiDiagramHits++;
+          }
+        }
+
+        inFence = false;
+        fenceChar = "";
+        fenceLen = 0;
+        fenceLang = "";
+        startLine = 0;
+        blockLines = [];
+      } else {
+        blockLines.push(lines[i]);
+      }
+    }
+  }
+
+  if (inFence) {
+    errors.push(`[Gate 5] ${relPath}:${startLine}: Unclosed fenced code block.`);
+  }
+
+  return { errors, asciiDiagramHits, untaggedFenceHits };
+}
+
+function runCodeBlockLintSelfTests() {
+  const cleanDoc = [
+    "# Clean Note",
+    "",
+    "```c",
+    "int main(void) { return 0; }",
+    "```",
+    "",
+    "```mermaid",
+    "flowchart TD",
+    '    A["Start"] --> B["End"]',
+    "```",
+    "",
+    "```text",
+    "| P1 | P2 |",
+    "0    4    9",
+    "```",
+  ].join("\n");
+  const cleanRes = validateCodeBlocksAndDiagrams(cleanDoc, "clean.md");
+  assert.equal(cleanRes.errors.length, 0);
+  assert.equal(cleanRes.asciiDiagramHits, 0);
+  assert.equal(cleanRes.untaggedFenceHits, 0);
+
+  const untaggedDoc = "```\nplain untagged\n```\n";
+  const untaggedRes = validateCodeBlocksAndDiagrams(untaggedDoc, "untagged.md");
+  assert.equal(untaggedRes.untaggedFenceHits, 1);
+
+  const unicodeDoc = "```text\n┌───┐\n│ A │\n└───┘\n```\n";
+  const unicodeRes = validateCodeBlocksAndDiagrams(unicodeDoc, "unicode.md");
+  assert.equal(unicodeRes.asciiDiagramHits, 1);
+
+  const asciiDoc = "```ascii\n+------+\n| Box  |\n+------+\n```\n";
+  const asciiRes = validateCodeBlocksAndDiagrams(asciiDoc, "ascii.md");
+  assert.equal(asciiRes.asciiDiagramHits, 1);
+
+  const txtDoc = "```txt\n+------+\n| Box  |\n+------+\n```\n";
+  const txtRes = validateCodeBlocksAndDiagrams(txtDoc, "txt.md");
+  assert.equal(txtRes.asciiDiagramHits, 1);
+
+  const pipeBoxDoc = "```text\n| Col 1 | Col 2 |\n| Val A | Val B |\n```\n";
+  const pipeBoxRes = validateCodeBlocksAndDiagrams(pipeBoxDoc, "pipe.md");
+  assert.equal(pipeBoxRes.asciiDiagramHits, 1);
+}
+
+async function loadStrandRegistry() {
+  const strandsPath = path.join(SRC_ROOT, "lib", "strands.ts");
+  const content = await fs.readFile(strandsPath, "utf8");
+  const arrayMatch = content.match(/export const STRAND_REGISTRY:\s*StrandInfo\[\]\s*=\s*\[([\s\S]*?)\n\];/);
+  if (!arrayMatch) {
+    throw new Error("Could not locate STRAND_REGISTRY in src/lib/strands.ts");
+  }
+
+  const block = arrayMatch[1];
+  const entries = [];
+  const objRegex = /\{\s*id:\s*"([^"]+)"[\s\S]*?slug:\s*"([^"]+)"[\s\S]*?folderName:\s*"([^"]+)"[\s\S]*?status:\s*"([^"]+)"[\s\S]*?categories:\s*(?:makeCategories\(\[([\s\S]*?)\]\)|\[([\s\S]*?)\])/g;
+  let m;
+
+  while ((m = objRegex.exec(block)) !== null) {
+    const id = m[1];
+    const slug = m[2];
+    const folderName = m[3];
+    const status = m[4];
+    const rawCats = m[5] ?? m[6] ?? "";
+    const categories = [...rawCats.matchAll(/"([^"]+)"/g)].map((cm) => cm[1]);
+    entries.push({
+      id,
+      slug,
+      folderName,
+      status,
+      categories,
+      categorySetLower: new Set(categories.map((c) => c.toLowerCase())),
+    });
+  }
+
+  return entries;
+}
+
+function findRegisteredStrand(strandRegistry, query) {
+  if (!query) return null;
+  const lower = query.trim().toLowerCase();
+  return (
+    strandRegistry.find(
+      (s) =>
+        s.id.toLowerCase() === lower ||
+        s.slug.toLowerCase() === lower ||
+        s.folderName.toLowerCase() === lower
+    ) || null
+  );
+}
+
+function validateStrandFrontmatter(fm, rel, strandRegistry) {
+  const errors = [];
+  const parts = rel.split(path.sep);
+  const folderStrand = parts[1] || "";
+  const folderCategory = parts[2] || "";
+
+  const strandVal = fm.strand || "";
+  const categoryVal = fm.category || "";
+
+  if (!strandVal || !categoryVal) {
+    errors.push(
+      `[Gate 2] Strand note missing required "strand" or "category" YAML frontmatter field in "${rel}"`
+    );
+    return errors;
+  }
+
+  const regStrand = findRegisteredStrand(strandRegistry, strandVal);
+  if (!regStrand) {
+    errors.push(
+      `[Gate 2] Strand note references unregistered strand "${strandVal}" in "${rel}"`
+    );
+    return errors;
+  }
+
+  if (
+    folderStrand &&
+    regStrand.folderName.toLowerCase() !== folderStrand.toLowerCase() &&
+    regStrand.id.toLowerCase() !== folderStrand.toLowerCase()
+  ) {
+    errors.push(
+      `[Gate 2] Strand frontmatter "${strandVal}" does not match folder "${folderStrand}" in "${rel}"`
+    );
+  }
+
+  if (regStrand.categories.length > 0 && !regStrand.categorySetLower.has(categoryVal.toLowerCase())) {
+    errors.push(
+      `[Gate 2] Strand note references unregistered category "${categoryVal}" for strand "${regStrand.id}" in "${rel}"`
+    );
+  }
+
+  if (
+    folderCategory &&
+    !UTIL_FOLDER_NAMES.has(folderCategory) &&
+    categoryVal.toLowerCase() !== folderCategory.toLowerCase()
+  ) {
+    errors.push(
+      `[Gate 2] Category frontmatter "${categoryVal}" does not match folder "${folderCategory}" in "${rel}"`
+    );
+  }
+
+  return errors;
+}
+
+function runStrandValidationSelfTests(strandRegistry) {
+  const ctf = findRegisteredStrand(strandRegistry, "CTF");
+  assert.ok(ctf, "STRAND_REGISTRY must contain CTF");
+  assert.equal(ctf.status, "active");
+  assert.equal(ctf.categories.length, 10);
+
+  const cp = findRegisteredStrand(strandRegistry, "Competitive Programming");
+  assert.ok(cp && cp.status === "coming-soon", "Competitive Programming must be coming-soon");
+
+  const linux = findRegisteredStrand(strandRegistry, "Linux & Systems");
+  assert.ok(linux && linux.status === "coming-soon", "Linux & Systems must be coming-soon");
+
+  const validErrs = validateStrandFrontmatter(
+    {
+      id: "ctf_forensics_triage",
+      type: "note",
+      strand: "CTF",
+      category: "Forensics",
+      topic: "Forensic Triage",
+      status: "completed",
+    },
+    path.join("Strands", "CTF", "Forensics", "Forensic Triage.md"),
+    strandRegistry
+  );
+  assert.equal(validErrs.length, 0);
+
+  const badCatErrs = validateStrandFrontmatter(
+    {
+      id: "ctf_bad_cat",
+      type: "note",
+      strand: "CTF",
+      category: "Unknown Category",
+      topic: "Bad",
+      status: "completed",
+    },
+    path.join("Strands", "CTF", "Unknown Category", "Bad.md"),
+    strandRegistry
+  );
+  assert.ok(badCatErrs.length > 0);
+}
+
+async function runGate1Directories(dirs, allFiles, strandRegistry) {
   const errors = [];
   let malformedFolders = 0;
   let hollowModules = 0;
 
   await mapWithConcurrency(dirs, CONCURRENCY_LIMIT, async (dirPath) => {
     const rel = path.relative(CONTENT_ROOT, dirPath);
+    const parts = rel.split(path.sep);
     const base = path.basename(dirPath);
     const parentBase = path.basename(path.dirname(dirPath));
+    const isUnderStrands = parts[0]?.toLowerCase() === "strands";
+
+    if (isUnderStrands) {
+      // Strands/<Strand>
+      if (parts.length === 2) {
+        const regStrand = findRegisteredStrand(strandRegistry, parts[1]);
+        if (!regStrand) {
+          errors.push(`[Gate 1] Unregistered Special Strand directory: "${rel}"`);
+        }
+      }
+      // Strands/<Strand>/<Category>
+      if (parts.length === 3) {
+        const regStrand = findRegisteredStrand(strandRegistry, parts[1]);
+        if (
+          regStrand &&
+          regStrand.status === "active" &&
+          regStrand.categories.length > 0 &&
+          !regStrand.categorySetLower.has(parts[2].toLowerCase()) &&
+          !UTIL_FOLDER_NAMES.has(parts[2])
+        ) {
+          errors.push(
+            `[Gate 1] Unregistered category "${parts[2]}" under strand "${regStrand.id}": "${rel}"`
+          );
+        }
+      }
+    }
 
     if (/^(?:Module|Ch|Chapter)\s*\d+/i.test(base) && !/^(?:Module|Ch|Chapter)\s+\d+\s+-\s+\S/i.test(base)) {
       malformedFolders++;
@@ -886,7 +1195,7 @@ async function runGate1Directories(dirs, allFiles) {
       errors.push(`[Gate 1] Empty utility subfolder: "${rel}"`);
     }
 
-    if (/^(?:Module|Ch|Chapter)\s+\d+\s+-\s+/i.test(base)) {
+    if (!isUnderStrands && /^(?:Module|Ch|Chapter)\s+\d+\s+-\s+/i.test(base)) {
       const rootStandardNotes = entries.filter(
         (e) => e.isFile() && e.name.endsWith(".md") && !e.name.startsWith("[")
       );
@@ -947,6 +1256,8 @@ async function runGate6CodebaseInvariants() {
       domPurifyChecked[rel] =
         rel === "lib/sanitize.ts"
           ? /DOMPurify\.sanitize\s*\(/.test(content)
+          : rel === "components/MarkdownRender.tsx"
+          ? /\.use\s*\(\s*rehypeSanitize\b/.test(content)
           : /(?:DOMPurify\.sanitize|sanitizeHtml)\s*\(/.test(content);
     }
 
@@ -1051,17 +1362,47 @@ async function main() {
     errors.push(`[Gate 3] Built-in parser self-test failed: ${err.message}`);
   }
 
+  // Gate 5 Self-Test (verifies ASCII/box-drawing & untagged code fence bans)
+  try {
+    runCodeBlockLintSelfTests();
+  } catch (err) {
+    errors.push(`[Gate 5] Built-in code block lint self-test failed: ${err.message}`);
+  }
+
+  // Load STRAND_REGISTRY from src/lib/strands.ts and self-test strand rules
+  let strandRegistry = [];
+  try {
+    strandRegistry = await loadStrandRegistry();
+    runStrandValidationSelfTests(strandRegistry);
+  } catch (err) {
+    errors.push(`[Gate 2] Strand registry load/self-test failed: ${err.message}`);
+  }
+
   const { dirs, files: allFiles } = await walkTree(CONTENT_ROOT);
   const mdFiles = allFiles.filter((f) => f.endsWith(".md")).sort();
 
-  const gate1 = await runGate1Directories(dirs, allFiles);
+  const gate1 = await runGate1Directories(dirs, allFiles, strandRegistry);
   errors.push(...gate1.errors);
+
+  // Gate 1: Reject directory/file stem collisions (`X/` alongside `X.md` in the same folder)
+  const dirPathSet = new Set(dirs.map((d) => d.toLowerCase()));
+  for (const mdFile of mdFiles) {
+    const stemPath = mdFile.slice(0, -3).toLowerCase();
+    if (dirPathSet.has(stemPath)) {
+      errors.push(
+        `[Gate 1] Directory/file slug collision: "${path.relative(CONTENT_ROOT, mdFile)}" shares stem with sibling folder`
+      );
+    }
+  }
 
   const idRegistry = new Map();
   let standardCount = 0;
   let reviewerCount = 0;
   let utilityCount = 0;
+  let strandNoteCount = 0;
   let dummyHits = 0;
+  let asciiDiagramViolations = 0;
+  let untaggedFenceViolations = 0;
   let missingOrDupIds = 0;
   let notesWithAssessments = 0;
   let assessmentSuccessNotes = 0;
@@ -1074,6 +1415,9 @@ async function main() {
   });
 
   for (const { rel, base, content } of noteResults) {
+    const isStrandNote = rel.split(path.sep)[0]?.toLowerCase() === "strands";
+    if (isStrandNote) strandNoteCount++;
+
     const { isStandard, isRev, isQzPs } = classifyNote(rel);
     if (isStandard) standardCount++;
     else if (isRev) reviewerCount++;
@@ -1099,7 +1443,21 @@ async function main() {
       const topic = fm.topic || "";
       const status = (fm.status || "").toLowerCase();
 
-      if (!id || !course || !topic || !VALID_STATUSES.has(status) || !VALID_TYPES.has(type)) {
+      if (isStrandNote) {
+        if (!id || !topic || !VALID_STATUSES.has(status) || !VALID_TYPES.has(type)) {
+          missingOrDupIds++;
+          errors.push(
+            `[Gate 2] Incomplete or invalid strand YAML frontmatter fields (id/type/strand/category/topic/status) in "${rel}"`
+          );
+        } else if (idRegistry.has(id)) {
+          missingOrDupIds++;
+          errors.push(`[Gate 2] Duplicate YAML id "${id}" in "${rel}" (already used in "${idRegistry.get(id)}")`);
+        } else {
+          idRegistry.set(id, rel);
+        }
+        const strandFmErrors = validateStrandFrontmatter(fm, rel, strandRegistry);
+        errors.push(...strandFmErrors);
+      } else if (!id || !course || !topic || !VALID_STATUSES.has(status) || !VALID_TYPES.has(type)) {
         missingOrDupIds++;
         errors.push(
           `[Gate 2] Incomplete or invalid YAML frontmatter fields (id/type/course/topic/status) in "${rel}"`
@@ -1221,13 +1579,19 @@ async function main() {
     }
 
     errors.push(...validateMermaidBlocks(content, rel));
+
+    const codeBlockCheck = validateCodeBlocksAndDiagrams(content, rel);
+    asciiDiagramViolations += codeBlockCheck.asciiDiagramHits;
+    untaggedFenceViolations += codeBlockCheck.untaggedFenceHits;
+    errors.push(...codeBlockCheck.errors);
   }
 
-  // Gate 6: Codebase Invariant Check (src/) & Registry Parity
+  // Gate 6: Codebase Invariant Check (src/) & Registry Parity (Academic courses only; Strands validated via STRAND_REGISTRY)
   const courseCounts = new Map();
   for (const filePath of mdFiles) {
     const rel = path.relative(CONTENT_ROOT, filePath);
     const parts = rel.split(path.sep);
+    if (parts[0]?.toLowerCase() === "strands") continue;
     if (parts.length >= 3) {
       const courseCode = parts[2].toUpperCase();
       courseCounts.set(courseCode, (courseCounts.get(courseCode) || 0) + 1);
@@ -1251,10 +1615,13 @@ async function main() {
 
   console.log("=== Project Engram Governance Validation ===");
   console.log(
-    `Scanned ${mdFiles.length} markdown files (${standardCount} standard, ${reviewerCount} reviewers, ${utilityCount} utility) across ${dirs.length} folders in ${elapsedMs} ms.`
+    `Scanned ${mdFiles.length} markdown files (${standardCount} standard, ${reviewerCount} reviewers, ${utilityCount} utility, ${strandNoteCount} strand) across ${dirs.length} folders in ${elapsedMs} ms.`
   );
   console.log(
     `Malformed Folders: ${gate1.malformedFolders} | Hollow Modules: ${gate1.hollowModules} | Duplicate/Missing IDs: ${missingOrDupIds} | Dummy Hits: ${dummyHits}`
+  );
+  console.log(
+    `ASCII Diagrams: ${asciiDiagramViolations} | Untagged Fences: ${untaggedFenceViolations}`
   );
   console.log(
     `Assessments: ${assessmentSuccessNotes}/${notesWithAssessments} sections valid (${parseRate}) | Questions: ${totalQuestions} (MCQ: ${questionTypeCounts.mcq}, MSQ: ${questionTypeCounts.msq}, INPUT: ${questionTypeCounts.input}, BLANK: ${questionTypeCounts.blank})`
@@ -1275,6 +1642,8 @@ async function main() {
       `| Interactive Questions Parsed | ${totalQuestions} (MCQ: ${questionTypeCounts.mcq}, MSQ: ${questionTypeCounts.msq}, INPUT: ${questionTypeCounts.input}, BLANK: ${questionTypeCounts.blank}) |`,
       `| Assessment Parse Success Rate | ${parseRate} (${assessmentSuccessNotes}/${notesWithAssessments}) |`,
       `| Dummy Pattern Detections | ${dummyHits} |`,
+      `| ASCII / Box-Drawing Diagrams | ${asciiDiagramViolations} |`,
+      `| Untagged Fenced Code Blocks | ${untaggedFenceViolations} |`,
       `| Duplicate / Missing YAML IDs | ${missingOrDupIds} |`,
       `| Codebase Sync-FS & Sanitization Gate | ${gate6Errors.length === 0 ? "PASS" : "FAIL"} |`,
       `| Validation Status | ${errors.length === 0 ? "PASS (0 violations)" : `FAIL (${errors.length} violations)`} |`,
