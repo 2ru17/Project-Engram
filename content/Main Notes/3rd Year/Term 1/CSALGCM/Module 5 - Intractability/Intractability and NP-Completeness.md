@@ -5,46 +5,120 @@ course: CSALGCM
 topic: Intractability and NP-Completeness
 status: completed
 ---
+
 # Intractability and NP-Completeness
 
 > [!info] Document Metadata
-> - **Course:** CSALGCM
-> - **Module:** Module 5 - Intractability
-> - **Topic:** Intractability and NP-Completeness
+> **Course:** `=this.course` | **Topic:** `=this.topic` | **Status:** `=this.status`
 
-**Tags:** #[[Computer Science]] #[[CSALGCM]] #[[Algorithms]] #[[Complexity Theory]] #[[Intractability and NP-Completeness]]
+**Tags:** #[[Computer Science]] #[[CSALGCM]] #[[Algorithms]] #[[Complexity Theory]] #[[Intractability]] #[[NP-Completeness]]
 
 ---
 
 ## Overview
 
-Up to this point in **CSALGCM**, we have engineered efficient polynomial-time algorithms ($O(n \log n)$, $O(n^2)$, $O(V + E)$) using Divide and Conquer, Dynamic Programming, and Greedy strategies. Yet many fundamental computational problems—such as Boolean Satisfiability (**SAT**), **Traveling Salesperson (TSP)**, **Clique**, **Vertex Cover**, and **Graph Coloring**—have resisted every attempt to find polynomial-time exact algorithms.
-
-Computational intractability theory formalizes *why* these problems appear fundamentally harder than sorting or shortest paths, classifies decision problems into rigorous complexity classes ($P, NP, \text{co-NP}, NP\text{-Complete}, NP\text{-Hard}$), and uses **polynomial-time reductions** ($\le_P$) to connect thousands of hard problems into an equivalent hardness hierarchy.
+Intractability studies computational problems that cannot be solved efficiently as input size grows, separating tractable problems solvable in polynomial time from those believed to require super-polynomial time. Complexity theory classifies decision problems into classes such as $\mathcal{P}$, $\mathcal{NP}$, $\text{co-}\mathcal{NP}$, $\mathcal{NP}$-hard, and $\mathcal{NP}$-complete using polynomial-time reductions ($\le_p$), connecting canonical problems such as `SAT`, `CLIQUE`, `VERTEX-COVER`, and `TSP` into an equivalence hierarchy. Understanding these boundaries prevents wasted effort attempting to design exact polynomial-time algorithms for likely intractable problems, guiding engineers toward approximation algorithms, parameterization, heuristics, or special-case restrictions instead.
 
 ---
 
 ## Decision Problems vs. Optimization Problems
 
-To classify complexity rigorously using formal languages $L \subseteq \{0, 1\}^*$, problems are recast as **decision problems** returning strictly YES or NO:
+Complexity classes $\mathcal{P}$ and $\mathcal{NP}$ are formally defined over **decision problems** — formal languages $L \subseteq \{0, 1\}^*$ whose output is strictly YES or NO (accept or reject).
 
-- **Optimization form (TSP):** Find a minimum-weight Hamiltonian cycle in weighted graph $G$.
-- **Decision form (TSP-DEC):** Given $(G, k)$, does there exist a Hamiltonian cycle in $G$ of total weight $\le k$?
-
-Because optimization can usually be reduced to a sequence of decision queries via binary search on $k$, proving the decision version intractable establishes intractability for the optimization version as well.
+- **Optimization problem:** Find a solution that minimizes or maximizes an objective value (e.g., "Find the shortest simple path between $u$ and $v$" or "Find a minimum-weight Hamiltonian cycle in weighted graph $G$").
+- **Decision version:** Introduce a numerical bound $k$ and ask whether a valid solution meets that bound (e.g., "Does there exist a simple path between $u$ and $v$ of weight at most $k$?" or `TSP-DEC`: "Given $(G, k)$, does $G$ contain a Hamiltonian cycle of total weight $\le k$?").
+- **Relationship:** If the optimization problem can be solved in polynomial time, its decision version can also be solved in polynomial time by computing the optimal value and comparing it against $k$. Conversely, optimization can typically be reduced to a sequence of decision queries via binary search on $k$, so if the decision version is intractable, the optimization version is at least as hard.
 
 ---
 
 ## Core Complexity Classes
 
-1. **Class P (Polynomial Time):** Decision problems solvable by a deterministic Turing machine (or RAM algorithm) in time $O(n^k)$ for some constant $k \ge 0$, where $n$ is the bit length of the encoded input.
-2. **Class NP (Nondeterministic Polynomial Time):** Decision problems for which a **YES** instance admits a concise polynomial-size proof (**certificate** $y$, $|y| = O(n^c)$) that can be **verified** deterministically in polynomial time. Equivalently, problems decided in polynomial time by a nondeterministic Turing machine.
-   - Trivially, $P \subseteq NP$ because any problem solvable from scratch in polynomial time can ignore the certificate and solve directly during verification.
-3. **Class co-NP:** Decision problems whose complements belong to $NP$—meaning every **NO** instance has a polynomial-time verifiable counterexample certificate (e.g., *TAUTOLOGY* is in $\text{co-NP}$ because an assignment falsifying a formula proves NO quickly).
-4. **Class NP-Hard:** A problem $H$ (not necessarily in $NP$) such that *every* problem $L \in NP$ reduces to $H$ in polynomial time ($\forall L \in NP, L \le_P H$).
-5. **Class NP-Complete (NPC):** A problem $C$ that satisfies BOTH conditions:
-   - $C \in NP$ (verifiable in polynomial time), AND
-   - $C$ is **NP-Hard** ($\forall L \in NP, L \le_P C$).
+| Class | Full Name | Formal Definition | Key Example |
+| :--- | :--- | :--- | :--- |
+| **$\mathcal{P}$** | Polynomial Time | Decision problems solvable by a deterministic Turing machine (or RAM algorithm) in $O(n^k)$ time for some constant $k \ge 0$, where $n$ is the input bit-length. | `PRIMES`, `MST` decision, `BFS`/`DFS` reachability, `2-SAT` |
+| **$\mathcal{NP}$** | Non-Deterministic Polynomial Time | Decision problems whose YES-instances can be **verified** by a deterministic Turing machine in polynomial time given a polynomial-size certificate $y$ ($|y| = O(n^c)$). | All problems in $\mathcal{P}$, `SAT`, `3-SAT`, `CLIQUE`, `TSP-DEC` |
+| **$\text{co-}\mathcal{NP}$** | Complement of $\mathcal{NP}$ | Decision problems whose complements belong to $\mathcal{NP}$ — every **NO**-instance admits a polynomial-size counterexample verifiable in polynomial time. | `TAUTOLOGY` (falsifying assignment proves NO), `UNSAT` |
+| **$\mathcal{NP}$-Hard** | NP-Hard | Problems $H$ (not necessarily decision problems or in $\mathcal{NP}$) such that every problem $L \in \mathcal{NP}$ reduces to $H$ in polynomial time ($L \le_p H$). | `SAT`, `TSP` optimization, Halting Problem |
+| **$\mathcal{NP}$-Complete** | NP-Complete ($\mathcal{NPC}$) | Decision problems $X$ such that (1) $X \in \mathcal{NP}$ and (2) $X$ is $\mathcal{NP}$-hard. | `SAT`, `3-SAT`, `VERTEX-COVER`, `HAMILTONIAN-CYCLE` |
+
+```mermaid
+flowchart TD
+    A["Decision Problem L"] --> B{"Solvable in Polynomial Time?"}
+    B -->|"Yes"| C["In P (and NP)"]
+    B -->|"No or Unknown"| D{"Verifiable in Polynomial Time?"}
+    D -->|"Yes"| E["In NP"]
+    D -->|"No"| F["Outside NP"]
+    E --> G{"All NP Problems Reduce to L?"}
+    G -->|"Yes"| H["NP-Complete (and NP-Hard)"]
+    G -->|"No or Unknown"| I["In NP (Not Proven NP-Complete)"]
+    F --> J{"All NP Problems Reduce to L?"}
+    J -->|"Yes"| K["NP-Hard Only (e.g., Halting Problem)"]
+```
+
+### Inclusion Relationships
+
+- **$\mathcal{P} \subseteq \mathcal{NP}$:** Every problem solvable in polynomial time is trivially verifiable in polynomial time (ignore the certificate and re-solve from scratch).
+- **$\mathcal{NPC} = \mathcal{NP} \cap \mathcal{NP}\text{-Hard}$:** Every $\mathcal{NP}$-complete problem is $\mathcal{NP}$-hard, but not every $\mathcal{NP}$-hard problem is $\mathcal{NP}$-complete (for example, the Halting Problem is $\mathcal{NP}$-hard yet undecidable, so it cannot belong to $\mathcal{NP}$).
+- **The $\mathcal{P}$ vs. $\mathcal{NP}$ Question:** Whether $\mathcal{P} = \mathcal{NP}$ or $\mathcal{P} \neq \mathcal{NP}$ remains unresolved. If any single $\mathcal{NP}$-complete problem is solved in polynomial time, then $\mathcal{P} = \mathcal{NP}$. Conversely, if $\mathcal{P} \neq \mathcal{NP}$, then no $\mathcal{NP}$-complete problem admits a polynomial-time algorithm.
+
+---
+
+## Polynomial-Time Reductions ($\le_p$)
+
+A decision problem $Y$ is **polynomial-time many-one reducible** to a decision problem $X$, written:
+
+$$Y \le_p X$$
+
+if there exists a polynomial-time computable function $f$ that maps every instance $y$ of $Y$ to an instance $f(y)$ of $X$ such that:
+
+$$y \in Y \iff f(y) \in X$$
+
+where $y \in Y$ denotes that $y$ is a YES-instance of $Y$, $f(y) \in X$ denotes that the transformed instance is a YES-instance of $X$, and computing $f(y)$ takes time $O(|y|^k)$ for some constant $k$.
+
+**Use case:** Reductions transfer upper bounds downward (proving tractability) and lower bounds upward (proving hardness).
+
+```python
+# Conceptual template for deciding problem Y using a solver for X via reduction Y <=_p X
+# Time Complexity: O(T_f(n) + T_X(poly(n))) where T_f(n) is polynomial in n = |y|
+# Space Complexity: O(poly(n)) to store the transformed instance x
+def decide_Y(instance_y):
+    # Step 1: Transform instance of Y into an equivalent instance of X in polynomial time
+    instance_x = polynomial_transform_f(instance_y)
+
+    # Step 2: Delegate to a decision algorithm for X
+    # Correctness relies on: y is YES for Y <==> instance_x is YES for X
+    return decide_X(instance_x)
+```
+
+### Implications of Reduction Direction
+
+Read $Y \le_p X$ as "$Y$ is no harder than $X$" (up to polynomial overhead).
+
+| Given Fact | Valid Conclusion | Invalid Conclusion (Trap) |
+| :--- | :--- | :--- |
+| $Y \le_p X$ and $X \in \mathcal{P}$ | $Y \in \mathcal{P}$ | — |
+| $Y \le_p X$ and $Y$ is $\mathcal{NP}$-hard | $X$ is $\mathcal{NP}$-hard | — |
+| $Y \le_p X$, $Y \in \mathcal{P}$, $X \in \mathcal{NP}$ | None about $X \in \mathcal{P}$ | Assuming $X \in \mathcal{P}$ (direction is backwards) |
+| $Y \le_p X$, $Y \in \mathcal{NP}$, $X$ is $\mathcal{NP}$-complete | Nothing new about $Y$ (already holds for every $Y \in \mathcal{NP}$ by definition) | Assuming $Y$ is $\mathcal{NP}$-complete or $Y \in \mathcal{P}$ |
+
+### Two-Step Recipe to Prove a Problem $X$ is $\mathcal{NP}$-Complete
+
+1. **Show $X \in \mathcal{NP}$:** Specify a polynomial-size certificate for any YES-instance and describe a polynomial-time verification algorithm.
+2. **Show $X$ is $\mathcal{NP}$-hard:** Select a known $\mathcal{NP}$-complete problem $Y$ (such as `3-SAT`) and construct a polynomial-time reduction $Y \le_p X$ (proving both polynomial runtime and the "if and only if" equivalence condition).
+
+---
+
+## Canonical Reduction Chains & Classic $\mathcal{NP}$-Complete Problems
+
+### 1. The Cook-Levin Theorem (Origin of $\mathcal{NP}$-Completeness)
+
+Stephen Cook (1971) and Leonid Levin (1973) proved directly that `SAT` (Boolean Satisfiability of an arbitrary propositional formula $\phi$) is $\mathcal{NP}$-complete by encoding the execution tableau of any nondeterministic polynomial-time Turing machine as a polynomial-size Boolean CNF formula. Restricting clauses to at most 3 literals gives `3-SAT`, which remains $\mathcal{NP}$-complete, whereas `2-SAT` is solvable in linear $O(V + E)$ time via implication graphs and strongly connected components (SCCs).
+
+### 2. Graph Reductions Showcase
+
+- **$\text{3-SAT} \le_p \text{CLIQUE}$:** For each clause $C_r = (\ell_{r,1} \lor \ell_{r,2} \lor \ell_{r,3})$, create 3 vertices in group $V_r$. Connect vertices in distinct clause groups unless one is the negation of the other ($x_i$ vs. $\neg x_i$). The formula has a satisfying assignment if and only if the graph has a clique of size $k$ (the number of clauses).
+- **$\text{CLIQUE} \le_p \text{INDEPENDENT-SET}$:** An undirected graph $G$ has a clique of size $k$ if and only if its complement graph $\overline{G}$ (containing edges absent in $G$) has an independent set of size $k$.
+- **$\text{INDEPENDENT-SET} \le_p \text{VERTEX-COVER}$:** In any graph $G = (V, E)$, a subset $S \subseteq V$ is an independent set if and only if $V \setminus S$ is a vertex cover — hence $G$ has an independent set of size $k$ if and only if $G$ has a vertex cover of size $|V| - k$.
 
 ```mermaid
 flowchart TD
@@ -58,118 +132,120 @@ flowchart TD
 
 ---
 
-## Polynomial-Time Many-One Reductions ($\le_P$)
+## Key Problems and Resolved vs. Open Status
 
-A decision problem $A$ is **polynomial-time reducible** to $B$ (written $A \le_P B$) if there exists a polynomial-time computable function $f$ mapping every input $x$ to $f(x)$ such that:
-
-$$x \in A \iff f(x) \in B$$
-
-**Critical Direction Warning:**
-- If $A \le_P B$ and $B \in P$, then $A \in P$ ($A$ is no harder than $B$).
-- Therefore, to prove a target problem $Y$ is **NP-Hard**, you MUST reduce **FROM a known NP-Complete problem $X$ TO $Y$** ($X \le_P Y$), never $Y \le_P X$! Reducing $Y \to X$ only shows $Y$ is at most as hard as $X$, which proves nothing about lower hardness.
-
----
-
-## Canonical Reduction Chains & Classic NP-Complete Problems
-
-### 1. The Cook-Levin Theorem (Origin of NP-Completeness)
-Stephen Cook (1971) and Leonid Levin (1973) proved directly that **SAT** (Boolean Satisfiability of an arbitrary formula $\phi$) is NP-Complete by encoding the execution tableau of any nondeterministic polynomial-time Turing machine as a polynomial-size Boolean CNF formula. Restricting clauses to at most 3 literals gives **3-SAT**, which remains NP-Complete (whereas **2-SAT** is solvable in linear $O(V + E)$ time via strongly connected components!).
-
-### 2. Graph Reductions Showcase
-- **$\text{3-SAT} \le_P \text{CLIQUE}$:** For each clause $C_r = (\ell_{r,1} \lor \ell_{r,2} \lor \ell_{r,3})$, create 3 vertices in group $V_r$. Connect vertices in distinct clause groups unless one is the negation of the other ($x_i$ vs $\neg x_i$). The formula has a satisfying assignment if and only if the graph has a clique of size $k$ (number of clauses).
-- **$\text{CLIQUE} \le_P \text{INDEPENDENT-SET}$:** $G$ has a clique of size $k$ if and only if its complement graph $\overline{G}$ has an independent set of size $k$.
-- **$\text{INDEPENDENT-SET} \le_P \text{VERTEX-COVER}$:** In any graph $G = (V, E)$, $S \subseteq V$ is an independent set if and only if $V \setminus S$ is a vertex cover ($|V| - k$ cover iff $k$ independent set).
+| Problem | Known Status | Notes |
+| :--- | :--- | :--- |
+| **PRIMES** (Deciding if an integer $n$ is prime) | In $\mathcal{P}$ (Resolved: True) | Proven in 2002 by the AKS primality test in time polynomial in $\log n$ (the bit-length of $n$). |
+| **SAT / 3-SAT** (Boolean satisfiability) | $\mathcal{NP}$-Complete; in $\mathcal{P}$ is **Not resolved yet** | Cook-Levin Theorem proved `SAT` is $\mathcal{NP}$-complete; polynomial-time solvability is equivalent to $\mathcal{P} = \mathcal{NP}$. |
+| **Maximum Spanning Tree Decision** (Spanning tree of weight $> k$) | In $\mathcal{P}$; whether $\mathcal{NP}$-complete is **Not resolved yet** | Solvable in polynomial time by negating edge weights and running Prim's or Kruskal's. However, if $\mathcal{P} = \mathcal{NP}$, every nontrivial problem in $\mathcal{P}$ is $\mathcal{NP}$-complete. |
+| **Shortest Simple Path (General Graphs)** | **Not resolved yet** whether in $\mathcal{P}$ | With non-negative weights, Dijkstra runs in polynomial time; with negative weights and no negative cycles, Bellman-Ford runs in polynomial time. In general graphs with negative cycles, finding a shortest *simple* path is $\mathcal{NP}$-hard (reducible from Hamiltonian Path). |
+| **Halting Problem** | $\mathcal{NP}$-Hard, not $\mathcal{NP}$-Complete | Undecidable, so it does not belong to $\mathcal{NP}$. |
 
 ---
 
 ## Algorithmic Coping Strategies for Intractable Problems
 
-When encountering an NP-Complete problem in practice, software engineers rely on four principal strategies:
+When encountering an $\mathcal{NP}$-complete or $\mathcal{NP}$-hard problem in practice, engineers rely on four principal strategies:
 
-1. **Special-Case Restriction:** Restrict input structure (e.g., 2-SAT $\in P$; Vertex Cover on trees or bipartite graphs $\in P$ by Kőnig's theorem).
-2. **Pseudo-Polynomial Time & Bit-Length Awareness:** 0/1 Knapsack runs in $O(nW)$, which is exponential in the bit-encoding length $\log_2 W$ of capacity $W$ (**weakly NP-Complete**), unlike strongly NP-Complete TSP.
-3. **Approximation Algorithms:** Compute a guaranteed near-optimal solution in polynomial time—for example, Vertex Cover admits a simple $O(V + E)$ **2-approximation** by picking both endpoints of maximal matchings, and Metric TSP admits a $1.5$-approximation (Christofides).
+1. **Special-Case Restriction:** Restrict the input structure so the problem falls into $\mathcal{P}$ (e.g., `2-SAT` in $O(V + E)$ via SCCs; `VERTEX-COVER` on trees or bipartite graphs in polynomial time by Kőnig's theorem).
+2. **Pseudo-Polynomial Time & Bit-Length Awareness:** 0/1 Knapsack runs in $O(nW)$, which is polynomial in the numeric capacity $W$ but exponential in its bit-encoding length $b = \lceil \log_2 W \rceil$ (**weakly $\mathcal{NP}$-complete**), unlike **strongly $\mathcal{NP}$-complete** problems such as `TSP`.
+3. **Approximation Algorithms:** Compute a provably near-optimal solution in polynomial time — for example, `VERTEX-COVER` admits an $O(V + E)$ **2-approximation** by taking both endpoints of every edge in a maximal matching, and Metric `TSP` admits a $1.5$-approximation via Christofides' algorithm.
 4. **Exact Pruning & Parameterization:** **Branch-and-Bound**, **Backtracking with constraint propagation**, and **Fixed-Parameter Tractable (FPT)** algorithms isolate exponential growth strictly to a small parameter $k$ (e.g., $O(2^k \cdot n)$).
+
+---
+
+## Common Pitfalls
+
+- **Misreading $\mathcal{NP}$ as "Non-Polynomial":** $\mathcal{NP}$ stands for **Non-Deterministic Polynomial** time. Every problem in $\mathcal{P}$ is also in $\mathcal{NP}$.
+- **Equating $\mathcal{NP}$-hard with $\mathcal{NP}$-complete:** An $\mathcal{NP}$-hard problem does not have to belong to $\mathcal{NP}$. Only problems in both $\mathcal{NP}$ and $\mathcal{NP}$-hard are $\mathcal{NP}$-complete.
+- **Assuming "in $\mathcal{P}$" proves "not $\mathcal{NP}$-complete":** Under the unresolved hypothesis $\mathcal{P} = \mathcal{NP}$, every nontrivial language in $\mathcal{P}$ is $\mathcal{NP}$-complete. Until $\mathcal{P} \neq \mathcal{NP}$ is proven, claiming a nontrivial problem in $\mathcal{P}$ is not $\mathcal{NP}$-complete is formally open.
+- **Reversing the reduction direction:** To prove $X$ is $\mathcal{NP}$-hard, you must reduce a **known** $\mathcal{NP}$-complete problem $Y$ to $X$ ($Y \le_p X$), never $X \le_p Y$.
 
 ---
 
 ## Multiple Choice Questions
 
-1. What two criteria must a decision problem L satisfy to be classified as NP-Complete?
-    - **A)** L is in P and L reduces to every problem in P
-    - **B)** L is in NP and every problem in NP reduces to L in polynomial time
-    - **C)** L requires exponential space and L is undecidable
-    - **D)** L is in co-NP and L solves SAT in linear time
+1. What does the complexity class name $\mathcal{NP}$ stand for?
+    - **A)** Non-polynomial time
+    - **B)** Non-deterministic polynomial time
+    - **C)** Nearly polynomial time
+    - **D)** Nested polynomial time
 
-2. Suppose problem X is known to be NP-Complete and you want to prove a new decision problem Y is NP-Hard. Which reduction direction must you construct?
-    - **A)** Reduce Y to X in polynomial time (Y <=_P X)
-    - **B)** Reduce X to Y in polynomial time (X <=_P Y)
-    - **C)** Reduce Y to a problem in P in exponential time
-    - **D)** Show that Y has a verifier running in O(2^n) time
+2. Suppose problem $X$ is $\mathcal{NP}$-complete and problem $Y \in \mathcal{NP}$. If there exists a polynomial-time reduction from $Y$ to $X$ ($Y \le_p X$), what can be concluded about $Y$?
+    - **A)** $Y$ is also $\mathcal{NP}$-complete
+    - **B)** $Y$ belongs to $\mathcal{P}$
+    - **C)** Nothing new beyond $Y \in \mathcal{NP}$
+    - **D)** $Y$ is undecidable
 
-3. Which statement accurately summarizes the relationship between P, NP, and certificates?
-    - **A)** P consists of problems with polynomial-time verifiers for NO instances only
-    - **B)** NP consists of decision problems whose YES instances have polynomial-size certificates verifiable in polynomial time
-    - **C)** NP stands for Non-Polynomial time and excludes P
-    - **D)** Every problem in P lacks a deterministic verifier
+3. Which of the following statements about $\mathcal{NP}$-complete and $\mathcal{NP}$-hard problems is ALWAYS true?
+    - **A)** Every $\mathcal{NP}$-complete problem is also $\mathcal{NP}$-hard
+    - **B)** Every $\mathcal{NP}$-hard problem is also $\mathcal{NP}$-complete
+    - **C)** Every $\mathcal{NP}$-hard problem belongs to $\mathcal{NP}$
+    - **D)** No $\mathcal{NP}$-complete problem can ever belong to $\mathcal{P}$
 
-4. Why is the Cook-Levin Theorem foundational to complexity theory?
-    - **A)** It proved that P equals NP using 2-SAT
-    - **B)** It established that SAT is NP-Complete directly from Turing machine computation tableaus, providing the first seed problem for reductions
-    - **C)** It showed that Halting Problem instances reduce in polynomial time to Vertex Cover
-    - **D)** It proved all optimization problems take at least O(n^3) time
+4. Suppose $Y \in \mathcal{P}$, $X \in \mathcal{NP}$, and there is a polynomial-time reduction $X \le_p Y$. Which conclusion follows directly?
+    - **A)** $Y$ is $\mathcal{NP}$-complete
+    - **B)** $\mathcal{P} \neq \mathcal{NP}$
+    - **C)** $X$ is $\mathcal{NP}$-hard
+    - **D)** $X \in \mathcal{P}$
 
-5. How do the complexity of 2-SAT and 3-SAT compare?
-    - **A)** Both 2-SAT and 3-SAT are NP-Complete
-    - **B)** 2-SAT is solvable in polynomial time (via implication graphs), whereas 3-SAT is NP-Complete
-    - **C)** 3-SAT is solvable in linear time, whereas 2-SAT is NP-Hard
-    - **D)** Neither 2-SAT nor 3-SAT belongs to NP
+5. Why is the statement "Deciding whether a weighted graph has a spanning tree of weight larger than $k$ is $\mathcal{NP}$-complete" formally unresolved rather than unconditionally false?
+    - **A)** No polynomial-time algorithm is known for finding a maximum spanning tree
+    - **B)** The problem is a nontrivial problem in $\mathcal{P}$, which would be $\mathcal{NP}$-complete if $\mathcal{P} = \mathcal{NP}$
+    - **C)** Spanning tree problems are optimization problems and cannot be converted to decision problems
+    - **D)** Negating edge weights causes Kruskal's algorithm to run in exponential time
 
-6. If graph G = (V, E) contains an Independent Set S of size k, what structure must exist in G with respect to V \ S?
-    - **A)** A Hamiltonian Cycle of length k
-    - **B)** A Vertex Cover of size |V| - k
-    - **C)** A Clique of size |V| - k in G itself
-    - **D)** An Eulerian Circuit spanning S
+6. To prove that a new decision problem $X$ is $\mathcal{NP}$-complete, which two steps are required?
+    - **A)** Show $X \in \mathcal{P}$ and reduce $X \le_p \text{3-SAT}$
+    - **B)** Show $X \notin \mathcal{P}$ and reduce $\text{3-SAT} \le_p X$
+    - **C)** Show $X \in \mathcal{NP}$ and reduce a known $\mathcal{NP}$-complete problem $Y \le_p X$
+    - **D)** Show $X \in \mathcal{NP}$ and reduce $X \le_p Y$ for a known $\mathcal{NP}$-complete problem $Y$
 
-7. If someone discovers a deterministic polynomial-time algorithm for 3-SAT, what immediate theoretical consequence follows?
-    - **A)** NP-Complete problems remain strictly outside P
-    - **B)** Every problem in NP can be solved in polynomial time (P = NP)
-    - **C)** Only graph problems become polynomial-time solvable
-    - **D)** Halting becomes decidable in polynomial time
+7. [MSQ] Which of the following statements accurately contrast `2-SAT` and `3-SAT`, and explain the role of the Cook-Levin Theorem? (Select all that apply)
+    - **A)** The Cook-Levin Theorem proved directly from Turing machine computation tableaus that `SAT` is $\mathcal{NP}$-complete
+    - **B)** `2-SAT` is solvable in linear $O(V + E)$ time via implication graphs and strongly connected components
+    - **C)** Both `2-SAT` and `3-SAT` are $\mathcal{NP}$-complete, while `1-SAT` is in $\mathcal{P}$
+    - **D)** `3-SAT` remains $\mathcal{NP}$-complete even though each clause is restricted to at most three literals
 
-8. Why is 0/1 Knapsack in O(nW) called a pseudo-polynomial algorithm rather than a true polynomial-time algorithm?
-    - **A)** Because sorting item weights takes O(n^2) time
-    - **B)** Because W is exponential in the number of bits b = log2(W) required to represent W in the input
-    - **C)** Because it relies on floating-point rounding
-    - **D)** Because n cannot exceed 32 on 64-bit processors
+8. [INPUT] An undirected graph $G = (V, E)$ with $|V| = 14$ vertices has a maximum independent set of size $5$. Using the complement relationship between `INDEPENDENT-SET` and `VERTEX-COVER`, what is the size of its minimum vertex cover?
 
-9. How does the standard Clique reduction map an undirected graph G to an equivalent Independent Set instance?
-    - **A)** Take the complement graph G_bar where edges exist iff they were absent in G
-    - **B)** Double every vertex and direct all edges away from the source
-    - **C)** Remove all vertices of odd degree from G
-    - **D)** Replace every triangle with a single hyperedge
+9. Why is the $\Theta(nW)$ Dynamic Programming algorithm for 0/1 Knapsack classified as pseudo-polynomial rather than truly polynomial?
+    - **A)** Sorting item weights requires $O(n^2)$ preprocessing time
+    - **B)** The capacity $W$ can be exponential in the number of bits $b = \lceil \log_2 W \rceil$ needed to encode $W$ in the input
+    - **C)** The recurrence depends on floating-point rounding over item densities
+    - **D)** The state space collapses to $O(1)$ whenever $W$ is odd
 
-10. Which strategy provides a provable polynomial-time approximation guarantee for an NP-Hard problem such as Vertex Cover?
-    - **A)** Running brute-force enumeration for half the input vertices
-    - **B)** Choosing both endpoints of any arbitrary edge in a maximal matching yields a 2-approximation in O(V + E) time
-    - **C)** Reducing the instance to Halting Problem equivalence
-    - **D)** Replacing Vertex Cover weights with random negative integers
+10. Which polynomial-time approximation guarantee holds for `VERTEX-COVER` by selecting both endpoints of every edge in an arbitrary maximal matching?
+    - **A)** An exact optimal solution in $O(V + E)$ time on all general graphs
+    - **B)** A $2$-approximation in $O(V + E)$ time
+    - **C)** A $\log |V|$-approximation requiring exponential space
+    - **D)** A $1.5$-approximation via Christofides' matching tour
 
 ### Answer Key & Explanations
 
-1. **B)** By definition, a language $L$ is **NP-Complete** iff (1) $L \in NP$ and (2) $L$ is NP-Hard ($\forall A \in NP, A \le_P L$).
-2. **B)** Reducing $X \le_P Y$ proves that a polynomial solver for $Y$ would solve the known NP-Complete problem $X$ in polynomial time, establishing that $Y$ is at least as hard as $X$.
-3. **B)** A decision problem belongs to $NP$ iff YES instances have polynomial-length witnesses/certificates verifiable deterministically in polynomial time.
-4. **B)** Before Cook and Levin proved SAT is NP-Complete via computation tableau encodings, no starting NP-Complete problem existed from which to build polynomial reductions.
-5. **B)** 2-SAT clauses impose binary implications ($\neg a \lor b \equiv a \Rightarrow b$) solvable in $O(V + E)$ via SCCs, whereas 3-SAT encodes ternary branching constraints and is NP-Complete.
-6. **B)** Since no edge has both endpoints inside an independent set $S$, every edge must touch at least one vertex in $V \setminus S$, making $V \setminus S$ a Vertex Cover of size $|V| - k$.
-7. **B)** Because 3-SAT is NP-Complete, every problem $L \in NP$ reduces to 3-SAT in polynomial time; solving 3-SAT in polynomial time solves every problem in $NP$ in polynomial time ($P = NP$).
-8. **B)** Complexity is measured against the input bit length; the numeric value $W$ can be $2^b$ relative to a $b$-bit integer input, making $O(nW)$ exponential in the input encoding size.
-9. **A)** A subset $S \subseteq V$ has edges between all pairs in $G$ (a clique) iff no pair in $S$ shares an edge in the complement graph $\overline{G}$ (an independent set).
-10. **B)** Any optimal vertex cover must include at least one endpoint from every disjoint edge in a maximal matching; taking both endpoints of those edges costs at most $2 \times \text{OPT}$ in $O(V + E)$ time.
+1. **B)** $\mathcal{NP}$ stands for Non-deterministic Polynomial time — decision problems solvable in polynomial time by a non-deterministic Turing machine (equivalently, verifiable in polynomial time deterministically). A is the most common misconception; $\mathcal{P} \subseteq \mathcal{NP}$, so $\mathcal{NP}$ contains polynomial-time problems. C and D are fabricated terms.
+
+2. **C)** By definition of $\mathcal{NP}$-completeness, every problem in $\mathcal{NP}$ already has a polynomial-time reduction to any $\mathcal{NP}$-complete problem $X$. Therefore, knowing $Y \le_p X$ gives no new information about whether $Y$ is $\mathcal{NP}$-complete (A) or in $\mathcal{P}$ (B), and since $Y \in \mathcal{NP}$, $Y$ is decidable (ruling out D).
+
+3. **A)** By definition, $\mathcal{NP}$-complete means both in $\mathcal{NP}$ and $\mathcal{NP}$-hard, so every $\mathcal{NP}$-complete problem is necessarily $\mathcal{NP}$-hard. B and C are false because problems like the Halting Problem are $\mathcal{NP}$-hard without being in $\mathcal{NP}$. D is false because it is unresolved whether $\mathcal{P} = \mathcal{NP}$; if they are equal, all $\mathcal{NP}$-complete problems are in $\mathcal{P}$.
+
+4. **D)** Since $X \le_p Y$, we can solve any instance of $X$ by transforming it in polynomial time into an instance of $Y$ and running $Y$'s polynomial-time algorithm, placing $X \in \mathcal{P}$. Reducing $X$ to $Y$ does not make $Y$ $\mathcal{NP}$-complete (A) or $X$ $\mathcal{NP}$-hard (C), and it does not resolve $\mathcal{P}$ vs. $\mathcal{NP}$ (B).
+
+5. **B)** Maximum Spanning Tree is solvable in polynomial time (negate edge weights and apply Prim's or Kruskal's), so A and D are false, and the prompt already states the decision version, so C is false. Because any nontrivial language in $\mathcal{P}$ becomes $\mathcal{NP}$-complete if $\mathcal{P} = \mathcal{NP}$, proving it is *not* $\mathcal{NP}$-complete is equivalent to proving $\mathcal{P} \neq \mathcal{NP}$.
+
+6. **C)** Proving $\mathcal{NP}$-completeness requires showing both membership in $\mathcal{NP}$ and $\mathcal{NP}$-hardness via a polynomial-time reduction from a known $\mathcal{NP}$-complete problem $Y$ to $X$ ($Y \le_p X$). A and D reverse the reduction direction (showing $X \le_p Y$ only proves $X$ is no harder than $Y$), and B replaces $X \in \mathcal{NP}$ with $X \notin \mathcal{P}$, which cannot be proven without solving $\mathcal{P} \neq \mathcal{NP}$.
+
+7. **A, B, D)** Cook and Levin proved `SAT` is $\mathcal{NP}$-complete directly from Turing machine computation tableaus (A), `3-SAT` preserves $\mathcal{NP}$-completeness (D), and `2-SAT` reduces to implication-graph SCC reachability in $O(V + E)$ time (B). C is false because `2-SAT` is in $\mathcal{P}$, not $\mathcal{NP}$-complete.
+
+8. **[9; 9 vertices]** In any graph $G = (V, E)$, $S$ is an independent set of size $k$ if and only if $V \setminus S$ is a vertex cover of size $|V| - k$. Hence the minimum vertex cover has size $14 - 5 = 9$.
+
+9. **B)** Algorithmic complexity is measured with respect to input encoding bit-length. Since a capacity $W$ encoded in binary requires $b = \lceil \log_2 W \rceil$ bits, $W = \Theta(2^b)$ is exponential in $b$, making $\Theta(nW)$ pseudo-polynomial. A, C, and D mischaracterize the DP complexity and data types.
+
+10. **B)** Any optimal vertex cover must contain at least one endpoint from every disjoint edge in a maximal matching; picking both endpoints of each edge in the matching finds a valid cover of size at most $2 \cdot \text{OPT}$ in $O(V + E)$ time. A overstates exactness (Vertex Cover is $\mathcal{NP}$-hard on general graphs), C misstates the guarantee, and D describes Christofides' algorithm for Metric TSP.
 
 ## References & Navigation
 
 - **Previous Topic:** [[Greedy Algorithms Introduction]]
 - **Next Topic:** [[[REV] CSALGCM Comprehensive Finals Reviewer]]
-- **Related Notes:** [[Complexity Analysis]], [[Divide and Conquer Introduction]], [[Dynamic Programming Introduction]]
+- **Related Notes:** [[Complexity Analysis]], [[Divide and Conquer Introduction]], [[Dynamic Programming Introduction]], [[[QZ] Evaluation of Algorithms]], [[[QZ] Minimum Spanning Tree]], [[[QZ] Recurrence Relations]]
