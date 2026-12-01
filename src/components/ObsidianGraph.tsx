@@ -13,15 +13,23 @@ import { useTheme } from "@/components/ThemeProvider";
 import { useStudyPlan } from "@/components/StudyPlanProvider";
 import { motion, AnimatePresence } from "motion/react";
 import { STAR_DOMAINS, type StarDomainId } from "@/lib/course-registry";
-import { getSimulatorsForCourse } from "@/lib/simulator-registry";
+import { slugifyStrandSegment, type StrandResource, type StrandStatus } from "@/lib/strands";
+import { getSimulatorById } from "@/lib/simulator-registry";
+import { getSimulatorsForNoteContext } from "@/lib/simulator-links";
 import { motionTokens } from "@/lib/motion-tokens";
 
 interface GraphNode {
   id: string;
   name: string;
   subtitle?: string;
-  tier: "sun" | "star" | "satellite" | "hub";
+  tier: "sun" | "star" | "strand" | "strand-category" | "satellite" | "hub";
+  kind?: "core" | "academic" | "strand";
   courseCode?: string;
+  strandId?: string;
+  strandSlug?: string;
+  strandStatus?: StrandStatus;
+  categoryName?: string;
+  resources?: StrandResource[];
   domain?: StarDomainId;
   domainLabel?: string;
   track?: string;
@@ -52,20 +60,29 @@ interface GraphNode {
 interface GraphLink {
   source: string | NodeObject<GraphNode>;
   target: string | NodeObject<GraphNode>;
-  kind?: "solar" | "constellation" | "orbital" | "wikilink";
+  kind?:
+    | "solar"
+    | "constellation"
+    | "orbital"
+    | "wikilink"
+    | "strand-solar"
+    | "strand-solar-muted"
+    | "strand-category"
+    | "strand-orbital";
 }
 
 type GraphNodeObj = NodeObject<GraphNode>;
 type GraphLinkObj = LinkObject<GraphNode, GraphLink>;
 
+type GraphScopeFilter = "all" | "academic" | "strands" | "ctf";
 type YearFilter = "all" | "1" | "2" | "3" | "4";
 type NodeTypeFilter = "all" | "monographs" | "courses" | "reviewers";
 
 const DOMAIN_ANGLES: Record<StarDomainId, [number, number]> = {
-  systems: [-Math.PI * 0.45, Math.PI * 0.05],
-  theory: [Math.PI * 0.05, Math.PI * 0.55],
-  security: [Math.PI * 0.55, Math.PI * 1.05],
-  software: [Math.PI * 1.05, Math.PI * 1.55],
+  systems: [-Math.PI * 0.32, Math.PI * 0.08],
+  theory: [Math.PI * 0.14, Math.PI * 0.56],
+  security: [Math.PI * 0.62, Math.PI * 1.04],
+  software: [Math.PI * 1.1, Math.PI * 1.48],
 };
 
 function hexToRgb(hex: string): string {
@@ -100,7 +117,11 @@ function createRadialGlowSprite(innerRgba: string, midRgba: string, outerRgba: s
   return offscreen;
 }
 
-export default function ObsidianGraph() {
+interface ObsidianGraphProps {
+  focusSlug?: string;
+}
+
+export default function ObsidianGraph({ focusSlug }: ObsidianGraphProps = {}) {
   const graphSearchInputId = useId();
   const yearFilterSelectId = useId();
   const nodeTypeSelectId = useId();
@@ -117,6 +138,7 @@ export default function ObsidianGraph() {
     nodes: [],
     links: [],
   });
+  const [scopeFilter, setScopeFilter] = useState<GraphScopeFilter>("all");
   const [activeDomain, setActiveDomain] = useState<StarDomainId | "all">("all");
   const [activeYear, setActiveYear] = useState<YearFilter>("all");
   const [nodeTypeFilter, setNodeTypeFilter] = useState<NodeTypeFilter>("all");
@@ -124,7 +146,7 @@ export default function ObsidianGraph() {
   const [hudExpanded, setHudExpanded] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState(true);
   const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
-  const [hoverNode, setHoverNode] = useState<GraphNodeObj | null>(null);
+  const [comingSoonHoverNode, setComingSoonHoverNode] = useState<GraphNodeObj | null>(null);
   const hoverNodeRef = useRef<GraphNodeObj | null>(null);
   const [selectedNode, setSelectedNode] = useState<GraphNodeObj | null>(null);
   const selectedNodeRef = useRef<GraphNodeObj | null>(null);
@@ -144,14 +166,18 @@ export default function ObsidianGraph() {
           degreeMap.set(tgt, (degreeMap.get(tgt) || 0) + 1);
         });
 
-        // Position Course Stars in radial sectors around the Central Singularity (0,0)
+        // Position Academic Course Stars and Special Strands in radial sectors around Computer Science (0,0)
         const starPositions = new Map<string, { x: number; y: number; angle: number }>();
+        const strandPositions = new Map<string, { x: number; y: number; angle: number }>();
+        const categoryPositions = new Map<string, { x: number; y: number; angle: number }>();
         const domainBuckets: Record<StarDomainId, GraphNodeObj[]> = {
           systems: [],
           theory: [],
           security: [],
           software: [],
         };
+        const activeStrandNodes: GraphNodeObj[] = [];
+        const comingSoonStrandNodes: GraphNodeObj[] = [];
 
         fetchedData.nodes.forEach((node) => {
           node.degree = degreeMap.get(node.id) || 1;
@@ -163,6 +189,12 @@ export default function ObsidianGraph() {
           } else if (node.tier === "star") {
             const dom: StarDomainId = node.domain || "systems";
             domainBuckets[dom].push(node);
+          } else if (node.tier === "strand") {
+            if (node.strandStatus === "coming-soon") {
+              comingSoonStrandNodes.push(node);
+            } else {
+              activeStrandNodes.push(node);
+            }
           }
         });
 
@@ -183,9 +215,71 @@ export default function ObsidianGraph() {
           });
         });
 
-        // Deterministic initial placement for orbiting satellites around their Course Star
+        // Position Active Special Strand Stars (e.g., CTF) in the northern constellation sector
+        activeStrandNodes.forEach((strandNode, idx) => {
+          const angle = -Math.PI * 0.44 - idx * 0.28;
+          const radius = 265;
+          const x = Math.cos(angle) * radius;
+          const y = Math.sin(angle) * radius;
+          strandNode.x = x;
+          strandNode.y = y;
+          if (strandNode.strandSlug) {
+            strandPositions.set(strandNode.strandSlug, { x, y, angle });
+          }
+        });
+
+        // Position Coming-Soon Satellite Stars flanking the northern sector
+        const comingSoonAngles = [-Math.PI * 0.68, -Math.PI * 0.24, -Math.PI * 0.85];
+        comingSoonStrandNodes.forEach((strandNode, idx) => {
+          const angle = comingSoonAngles[idx % comingSoonAngles.length];
+          const radius = 190;
+          strandNode.x = Math.cos(angle) * radius;
+          strandNode.y = Math.sin(angle) * radius;
+        });
+
+        // Position Strand Category Nodes radially around their parent Strand Star
+        const catsByStrand = new Map<string, GraphNodeObj[]>();
+        fetchedData.nodes.forEach((node) => {
+          if (node.tier === "strand-category" && node.strandSlug) {
+            const list = catsByStrand.get(node.strandSlug) || [];
+            list.push(node);
+            catsByStrand.set(node.strandSlug, list);
+          }
+        });
+
+        catsByStrand.forEach((catNodes, slug) => {
+          const parentPos = strandPositions.get(slug) || { x: 0, y: -265, angle: -Math.PI / 2 };
+          catNodes.forEach((catNode, idx) => {
+            const spread = Math.PI * 1.15;
+            const t = catNodes.length > 1 ? idx / (catNodes.length - 1) - 0.5 : 0;
+            const localAngle = parentPos.angle + t * spread;
+            const localDist = 92 + (idx % 2) * 18;
+            const x = parentPos.x + Math.cos(localAngle) * localDist;
+            const y = parentPos.y + Math.sin(localAngle) * localDist;
+            catNode.x = x;
+            catNode.y = y;
+            categoryPositions.set(catNode.id, { x, y, angle: localAngle });
+          });
+        });
+
+        // Deterministic initial placement for orbiting satellites around their Course Star or Strand Category
         fetchedData.nodes.forEach((node, idx) => {
           if (node.tier === "satellite") {
+            if (node.kind === "strand" && node.strandSlug) {
+              const catKey = node.categoryName
+                ? `strand-cat:${node.strandSlug}:${slugifyStrandSegment(node.categoryName)}`
+                : undefined;
+              const catPos = catKey ? categoryPositions.get(catKey) : undefined;
+              const parentPos = catPos || strandPositions.get(node.strandSlug);
+              if (parentPos) {
+                const localAngle = parentPos.angle + ((idx % 11) - 5) * 0.22;
+                const localDist = 48 + (idx % 3) * 14;
+                node.x = parentPos.x + Math.cos(localAngle) * localDist;
+                node.y = parentPos.y + Math.sin(localAngle) * localDist;
+                return;
+              }
+            }
+
             const parentPos = node.courseCode
               ? starPositions.get(node.courseCode.toUpperCase())
               : undefined;
@@ -233,14 +327,27 @@ export default function ObsidianGraph() {
     };
   }, []);
 
-  // Filter nodes & links by Domain, Academic Year, and Node Type
+  // Filter nodes & links by Scope (All / Academic / Special Strands / CTF), Domain, Academic Year, and Node Type
   const graphData = useMemo(() => {
     const targetYear = activeYear === "all" ? null : parseInt(activeYear, 10);
 
     const allowedNodes = rawData.nodes.filter((n) => {
       if (n.tier === "sun") return true;
+
+      const isStrandNode =
+        n.kind === "strand" || n.tier === "strand" || n.tier === "strand-category";
+
+      if (scopeFilter === "academic" && isStrandNode) return false;
+      if (scopeFilter === "strands" && !isStrandNode) return false;
+      if (scopeFilter === "ctf" && (!isStrandNode || n.strandSlug !== "ctf")) {
+        return false;
+      }
+
       if (activeDomain !== "all" && n.domain !== activeDomain) return false;
-      if (targetYear !== null && n.year !== undefined && n.year !== targetYear) return false;
+      if (targetYear !== null) {
+        if (isStrandNode) return false;
+        if (n.year !== undefined && n.year !== targetYear) return false;
+      }
 
       if (nodeTypeFilter === "courses" && n.tier === "satellite") return false;
       if (nodeTypeFilter === "monographs" && n.tier === "satellite" && (n.isUtility || n.isReviewer)) {
@@ -270,7 +377,7 @@ export default function ObsidianGraph() {
       nodes: allowedNodes,
       links: allowedLinks,
     };
-  }, [rawData, activeDomain, activeYear, nodeTypeFilter]);
+  }, [rawData, scopeFilter, activeDomain, activeYear, nodeTypeFilter]);
 
   // Precompute 1-hop constellation adjacency map & node lookup map
   const { neighborMap, nodeById } = useMemo(() => {
@@ -290,12 +397,16 @@ export default function ObsidianGraph() {
     return { neighborMap: nMap, nodeById: byId };
   }, [graphData]);
 
-  // Configure Gravitational Orbital Forces around the Singularity
+  // Configure Gravitational Orbital Forces around the Computer Science Hub
   useEffect(() => {
     if (fgRef.current && graphData.nodes.length > 0) {
       fgRef.current.d3Force("charge")?.strength((node: GraphNodeObj) => {
         if (node.tier === "sun") return -600;
+        if (node.tier === "strand") {
+          return node.strandStatus === "coming-soon" ? -180 : -360;
+        }
         if (node.tier === "star") return -280;
+        if (node.tier === "strand-category") return -135;
         return -45;
       });
 
@@ -310,12 +421,20 @@ export default function ObsidianGraph() {
       linkForce
         ?.distance?.((link: GraphLinkObj) => {
           if (link.kind === "solar") return 230;
+          if (link.kind === "strand-solar") return 255;
+          if (link.kind === "strand-solar-muted") return 185;
+          if (link.kind === "strand-category") return 95;
+          if (link.kind === "strand-orbital") return 52;
           if (link.kind === "constellation") return 135;
           if (link.kind === "orbital") return 55;
           return 95;
         })
         ?.strength?.((link: GraphLinkObj) => {
           if (link.kind === "solar") return 0.35;
+          if (link.kind === "strand-solar") return 0.42;
+          if (link.kind === "strand-solar-muted") return 0.45;
+          if (link.kind === "strand-category") return 0.58;
+          if (link.kind === "strand-orbital") return 0.68;
           if (link.kind === "constellation") return 0.16;
           if (link.kind === "orbital") return 0.68;
           return 0.08;
@@ -327,15 +446,21 @@ export default function ObsidianGraph() {
           .forceRadial<GraphNodeObj>(
             (node) => {
               if (node.tier === "sun") return 0;
+              if (node.tier === "strand") {
+                return node.strandStatus === "coming-soon" ? 190 : 260;
+              }
               if (node.tier === "star") return 230;
-              return 410;
+              if (node.tier === "strand-category") return 360;
+              return node.kind === "strand" ? 445 : 410;
             },
             0,
             0
           )
           .strength((node) => {
             if (node.tier === "sun") return 1;
+            if (node.tier === "strand") return 0.44;
             if (node.tier === "star") return 0.42;
+            if (node.tier === "strand-category") return 0.24;
             return 0.12;
           })
       );
@@ -345,8 +470,15 @@ export default function ObsidianGraph() {
   }, [graphData]);
 
   const handleNodeHover = useCallback((node: GraphNodeObj | null) => {
-    setHoverNode(node || null);
-    hoverNodeRef.current = node || null;
+    const next = node || null;
+    hoverNodeRef.current = next;
+    const nextComingSoon =
+      next && next.tier === "strand" && next.strandStatus === "coming-soon"
+        ? next
+        : null;
+    setComingSoonHoverNode((prev) =>
+      prev?.id === nextComingSoon?.id ? prev : nextComingSoon
+    );
   }, []);
 
   const flyToAndSelectNode = useCallback((node: GraphNodeObj | null) => {
@@ -369,6 +501,59 @@ export default function ObsidianGraph() {
     },
     [flyToAndSelectNode]
   );
+
+  // Focus a specific node when navigated via /graph?focus=<slug> or /notes?view=graph&focus=<slug>
+  const lastAppliedFocusRef = useRef<string>("");
+  useEffect(() => {
+    const rawFocus = focusSlug?.trim();
+    if (!rawFocus || rawData.nodes.length === 0) return;
+    if (lastAppliedFocusRef.current === rawFocus) return;
+
+    let decoded = rawFocus;
+    try {
+      decoded = decodeURIComponent(rawFocus);
+    } catch {
+      // Keep raw string if malformed
+    }
+    const q = decoded.trim().toLowerCase();
+    const simMatch = getSimulatorById(q);
+    const simCourseId = simMatch?.courses?.[0]
+      ? `star:${simMatch.courses[0].toLowerCase()}`
+      : null;
+
+    const target =
+      rawData.nodes.find((n) => n.id.toLowerCase() === q) ||
+      rawData.nodes.find((n) => n.id.toLowerCase() === `star:${q}`) ||
+      rawData.nodes.find((n) => n.id.toLowerCase() === `strand:${q}`) ||
+      (simCourseId
+        ? rawData.nodes.find((n) => n.id.toLowerCase() === simCourseId)
+        : undefined) ||
+      rawData.nodes.find((n) => {
+        if (!n.path) return false;
+        const cleanPath = n.path.replace(/^\/notes\//i, "").toLowerCase();
+        return cleanPath === q || n.path.toLowerCase() === q;
+      }) ||
+      rawData.nodes.find(
+        (n) =>
+          (n.courseCode && n.courseCode.toLowerCase() === q && n.tier === "star") ||
+          (n.strandSlug && n.strandSlug.toLowerCase() === q && n.tier === "strand") ||
+          n.name.toLowerCase() === q
+      );
+
+    if (!target) return;
+
+    // Ensure active filters do not hide the focused node
+    setScopeFilter("all");
+    setActiveDomain("all");
+    setActiveYear("all");
+    setNodeTypeFilter("all");
+
+    const timer = window.setTimeout(() => {
+      flyToAndSelectNode(target);
+      lastAppliedFocusRef.current = rawFocus;
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [focusSlug, rawData.nodes, flyToAndSelectNode]);
 
   const handleBackgroundClick = useCallback(() => {
     setSelectedNode(null);
@@ -408,6 +593,15 @@ export default function ObsidianGraph() {
         if (universe === "minimalism") return "#111111";
         return isLightSurface ? "#0284C7" : "#00E5FF";
       }
+      if (node.tier === "strand" && node.strandStatus === "coming-soon") {
+        return isLightSurface ? "#64748B" : "#94A3B8";
+      }
+      if (node.tier === "strand") {
+        if (universe === "neo-brutalism") return "#C5221F";
+        if (universe === "broken-grid") return "#0D5C3A";
+        if (universe === "minimalism") return "#18181B";
+        return isLightSurface ? "#059669" : "#10B981";
+      }
       const dom: StarDomainId = node.domain || "systems";
       const domainMeta = STAR_DOMAINS[dom] || STAR_DOMAINS.systems;
       return isLightSurface ? domainMeta.lightColor : domainMeta.color;
@@ -419,8 +613,9 @@ export default function ObsidianGraph() {
     (link: GraphLinkObj) => {
       const srcId = getEndpointId(link.source);
       const tgtId = getEndpointId(link.target);
+      const hovered = hoverNodeRef.current;
       const isConnectedToHover =
-        hoverNode && (hoverNode.id === srcId || hoverNode.id === tgtId);
+        hovered && (hovered.id === srcId || hovered.id === tgtId);
       const isConnectedToSelect =
         selectedNode && (selectedNode.id === srcId || selectedNode.id === tgtId);
 
@@ -431,6 +626,18 @@ export default function ObsidianGraph() {
         return isLightSurface ? "rgba(2, 132, 199, 0.85)" : "rgba(0, 229, 255, 0.88)";
       }
 
+      if (link.kind === "strand-solar-muted") {
+        return isLightSurface ? "rgba(100, 116, 139, 0.34)" : "rgba(148, 163, 184, 0.30)";
+      }
+      if (link.kind === "strand-solar") {
+        return isLightSurface ? "rgba(5, 150, 105, 0.55)" : "rgba(16, 185, 129, 0.52)";
+      }
+      if (link.kind === "strand-category") {
+        return isLightSurface ? "rgba(0, 140, 120, 0.42)" : "rgba(0, 191, 165, 0.38)";
+      }
+      if (link.kind === "strand-orbital") {
+        return isLightSurface ? "rgba(75, 94, 120, 0.26)" : "rgba(148, 163, 184, 0.25)";
+      }
       if (link.kind === "solar") {
         return isLightSurface ? "rgba(15, 23, 42, 0.24)" : "rgba(56, 189, 248, 0.28)";
       }
@@ -442,31 +649,44 @@ export default function ObsidianGraph() {
       }
       return isLightSurface ? "rgba(100, 116, 139, 0.20)" : "rgba(75, 94, 120, 0.22)";
     },
-    [hoverNode, selectedNode, isLightSurface, universe]
+    [selectedNode, isLightSurface, universe]
   );
 
   const getLinkWidth = useCallback(
     (link: GraphLinkObj) => {
       const srcId = getEndpointId(link.source);
       const tgtId = getEndpointId(link.target);
+      const hovered = hoverNodeRef.current;
       const isConnected =
-        (hoverNode && (hoverNode.id === srcId || hoverNode.id === tgtId)) ||
+        (hovered && (hovered.id === srcId || hovered.id === tgtId)) ||
         (selectedNode && (selectedNode.id === srcId || selectedNode.id === tgtId));
 
       if (isConnected) return 2.1;
+      if (link.kind === "strand-solar") return 1.8;
+      if (link.kind === "strand-solar-muted") return 1.1;
+      if (link.kind === "strand-category") return 1.15;
       if (link.kind === "solar") return 1.3;
       if (link.kind === "constellation") return 1.1;
-      if (link.kind === "orbital") return 0.65;
+      if (link.kind === "orbital" || link.kind === "strand-orbital") return 0.65;
       return 0.5;
     },
-    [hoverNode, selectedNode]
+    [selectedNode]
   );
 
+  const getLinkLineDash = useCallback((link: GraphLinkObj) => {
+    if (link.kind === "strand-solar-muted") return [5, 5];
+    return null;
+  }, []);
+
   // Offscreen <canvas> sprite caches keyed on theme/universe for 60 FPS rendering
-  const { singularityAuraCanvas, parallaxSunCanvas, starGlowSprites } = useMemo(() => {
-    const sAura = isLightSurface
+  const { coreAuraCanvas, strandAuraCanvas, parallaxSunCanvas, starGlowSprites } = useMemo(() => {
+    const cAura = isLightSurface
       ? createRadialGlowSprite("rgba(2, 132, 199, 0.35)", "rgba(220, 38, 38, 0.14)", "rgba(2, 132, 199, 0)", 256)
       : createRadialGlowSprite("rgba(0, 229, 255, 0.48)", "rgba(230, 57, 70, 0.22)", "rgba(0, 0, 0, 0)", 256);
+
+    const stAura = isLightSurface
+      ? createRadialGlowSprite("rgba(5, 150, 105, 0.36)", "rgba(245, 158, 11, 0.16)", "rgba(0,0,0,0)", 128)
+      : createRadialGlowSprite("rgba(16, 185, 129, 0.50)", "rgba(245, 158, 11, 0.22)", "rgba(0,0,0,0)", 128);
 
     const pSun = createRadialGlowSprite(
       "rgba(250, 245, 255, 0.95)",
@@ -503,7 +723,8 @@ export default function ObsidianGraph() {
     };
 
     return {
-      singularityAuraCanvas: sAura,
+      coreAuraCanvas: cAura,
+      strandAuraCanvas: stAura,
       parallaxSunCanvas: pSun,
       starGlowSprites: domainGlows,
     };
@@ -514,7 +735,7 @@ export default function ObsidianGraph() {
   const getLinkDirectionalParticles = useCallback(
     (link: GraphLinkObj) => {
       if (isLite) return 0;
-      if (link.kind === "solar") return 2;
+      if (link.kind === "solar" || link.kind === "strand-solar") return 2;
       const focusNode = hoverNodeRef.current || selectedNodeRef.current;
       if (focusNode) {
         const src = getEndpointId(link.source);
@@ -544,9 +765,10 @@ export default function ObsidianGraph() {
     (node: GraphNodeObj, ctx: CanvasRenderingContext2D, globalScale: number) => {
       if (typeof node.x !== "number" || typeof node.y !== "number") return;
 
-      const isHovered = Boolean(hoverNode && hoverNode.id === node.id);
+      const hovered = hoverNodeRef.current;
+      const isHovered = Boolean(hovered && hovered.id === node.id);
       const isSelected = Boolean(selectedNode && selectedNode.id === node.id);
-      const focusId = hoverNode?.id || selectedNode?.id || null;
+      const focusId = hovered?.id || selectedNode?.id || null;
       const isInConstellation =
         !focusId ||
         node.id === focusId ||
@@ -560,7 +782,7 @@ export default function ObsidianGraph() {
         ctx.globalAlpha = 0.25;
       }
 
-      // ─── 1. CENTRAL SINGULARITY ("COMPUTER SCIENCE // SINGULARITY") ──────
+      // ─── 1. CENTRAL ROOT HUB ("Computer Science") ──────────────────────────
       if (node.tier === "sun") {
         // Universal orbital & telemetry guide rings centered on (0, 0)
         ctx.save();
@@ -590,14 +812,14 @@ export default function ObsidianGraph() {
         ctx.save();
         ctx.translate(node.x, node.y);
 
-        // ── EMBLEM A: CYBER-ZEN (Event Horizon Black Hole Singularity & Accretion Disk) ──
+        // ── EMBLEM A: CYBER-ZEN (Orbital Core Hub & Astrolabe Ring) ──
         if (universe === "cyber-zen") {
           const coreR = isHovered || isSelected ? 24 : 20;
           const auraRadius = coreR * 3.4;
 
-          if (singularityAuraCanvas) {
+          if (coreAuraCanvas) {
             ctx.drawImage(
-              singularityAuraCanvas,
+              coreAuraCanvas,
               -auraRadius,
               -auraRadius,
               auraRadius * 2,
@@ -605,7 +827,7 @@ export default function ObsidianGraph() {
             );
           }
 
-          // Tilted Relativistic Accretion Disk (back arc + forward ring)
+          // Tilted Orbital Halo Ring
           ctx.save();
           ctx.rotate(-Math.PI / 11);
           ctx.beginPath();
@@ -640,7 +862,7 @@ export default function ObsidianGraph() {
             ctx.stroke();
           }
 
-          // Deep Event Horizon Shadow Core + Photon Sphere Rim
+          // Deep Core + Photon Rim
           ctx.beginPath();
           ctx.arc(0, 0, coreR * 0.9, 0, Math.PI * 2);
           ctx.fillStyle = isLightSurface ? "#090D16" : "#000000";
@@ -649,7 +871,7 @@ export default function ObsidianGraph() {
           ctx.lineWidth = Math.max(1.4, 2.0 / globalScale);
           ctx.stroke();
 
-          // Inner Singularity Photon Pinpoint
+          // Inner Core Pinpoint
           ctx.beginPath();
           ctx.arc(0, 0, Math.max(2.0, 2.8 / globalScale), 0, Math.PI * 2);
           ctx.fillStyle = "#FFFFFF";
@@ -857,7 +1079,7 @@ export default function ObsidianGraph() {
         ctx.font = `700 ${fontSize}px monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        const label = "COMPUTER SCIENCE // SINGULARITY";
+        const label = node.name || "Computer Science";
         const textWidth = ctx.measureText(label).width;
         const padX = fontSize * 0.65;
         const padY = fontSize * 0.4;
@@ -888,6 +1110,293 @@ export default function ObsidianGraph() {
             ? "#0F172A"
             : "#F8FAFC";
         ctx.fillText(label, node.x, node.y + yOff);
+        ctx.restore();
+        return;
+      }
+
+      // ─── 1b. SPECIAL STRAND STARS (Active 4-Point Compass Star / Muted Dashed Coming-Soon Satellite) ───
+      if (node.tier === "strand") {
+        const isComingSoon = node.strandStatus === "coming-soon";
+        const accentHex =
+          universe === "neo-brutalism"
+            ? "#C5221F"
+            : universe === "broken-grid"
+            ? "#0D5C3A"
+            : universe === "minimalism"
+            ? "#18181B"
+            : universe === "parallax"
+            ? "#E5A93C"
+            : "#F59E0B";
+
+        if (isComingSoon) {
+          // Muted dashed satellite star for upcoming strands
+          const r = isHovered || isSelected ? 10 : 8.5;
+          ctx.save();
+          if (isInConstellation) {
+            ctx.globalAlpha = isHovered || isSelected ? 0.92 : 0.62;
+          }
+          ctx.translate(node.x, node.y);
+
+          ctx.beginPath();
+          ctx.setLineDash([3.5 / globalScale, 3 / globalScale]);
+          ctx.arc(0, 0, r * 1.55, 0, Math.PI * 2);
+          ctx.strokeStyle = isLightSurface ? "#64748B" : "#94A3B8";
+          ctx.lineWidth = Math.max(0.8, 1.2 / globalScale);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Hollow muted diamond core
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 0.95);
+          ctx.lineTo(r * 0.95, 0);
+          ctx.lineTo(0, r * 0.95);
+          ctx.lineTo(-r * 0.95, 0);
+          ctx.closePath();
+          ctx.fillStyle = isLightSurface
+            ? "rgba(241, 245, 249, 0.9)"
+            : "rgba(15, 23, 42, 0.85)";
+          ctx.fill();
+          ctx.strokeStyle = isLightSurface ? "#475569" : "#94A3B8";
+          ctx.lineWidth = Math.max(0.9, 1.3 / globalScale);
+          ctx.stroke();
+          ctx.restore();
+
+          // Label + COMING SOON sub-tag
+          if (globalScale >= 0.38 || isHovered || isSelected || scopeFilter === "strands") {
+            const fontSize =
+              isHovered || isSelected
+                ? Math.max(7.5, 11 / globalScale)
+                : Math.max(6, 9 / globalScale);
+            const subFontSize = Math.max(4.8, 7 / globalScale);
+            ctx.font = `600 ${fontSize}px monospace`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            const label = node.name;
+            const subLabel = "COMING SOON";
+            const textW = Math.max(
+              ctx.measureText(label).width,
+              ctx.measureText(subLabel).width * 0.82
+            );
+            const padX = fontSize * 0.55;
+            const padY = fontSize * 0.3;
+            const bW = textW + padX * 2;
+            const bH = fontSize + subFontSize + padY * 2.4;
+            const yOffset = r * 1.65 + bH / 2 + 4;
+
+            ctx.save();
+            ctx.fillStyle = isLightSurface
+              ? "rgba(248, 250, 252, 0.9)"
+              : "rgba(13, 16, 23, 0.84)";
+            ctx.beginPath();
+            ctx.roundRect(
+              node.x - bW / 2,
+              node.y + yOffset - bH / 2,
+              bW,
+              bH,
+              universe === "neo-brutalism" || universe === "broken-grid" ? 0 : 3
+            );
+            ctx.fill();
+
+            ctx.setLineDash([3 / globalScale, 2.5 / globalScale]);
+            ctx.strokeStyle = isLightSurface
+              ? "rgba(100, 116, 139, 0.55)"
+              : "rgba(148, 163, 184, 0.45)";
+            ctx.lineWidth = Math.max(0.6, 0.9 / globalScale);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = isLightSurface ? "#475569" : "#CBD5E1";
+            ctx.fillText(label, node.x, node.y + yOffset - subFontSize * 0.55);
+
+            ctx.font = `700 ${subFontSize}px monospace`;
+            ctx.fillStyle = isLightSurface ? "#64748B" : "#94A3B8";
+            ctx.fillText(subLabel, node.x, node.y + yOffset + fontSize * 0.58);
+            ctx.restore();
+          }
+
+          ctx.restore();
+          return;
+        }
+
+        // Active Strand Star (e.g., CTF): Distinct 4-Point Compass Star + Accent Ring
+        const r = isHovered || isSelected ? 15.5 : 13.5;
+
+        if (strandAuraCanvas && universe !== "neo-brutalism" && universe !== "minimalism" && universe !== "broken-grid") {
+          const haloR = r * (isHovered || isSelected ? 3.0 : 2.35);
+          ctx.drawImage(strandAuraCanvas, node.x - haloR, node.y - haloR, haloR * 2, haloR * 2);
+        }
+
+        ctx.save();
+        ctx.translate(node.x, node.y);
+
+        // Outer accent ring distinguishing Special Strands from Academic Course circles
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = Math.max(1.0, 1.5 / globalScale);
+        ctx.stroke();
+
+        // 4-point star / diamond geometry
+        if (universe === "neo-brutalism") {
+          ctx.save();
+          ctx.translate(3, 3);
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 1.15);
+          ctx.lineTo(r * 1.15, 0);
+          ctx.lineTo(0, r * 1.15);
+          ctx.lineTo(-r * 1.15, 0);
+          ctx.closePath();
+          ctx.fillStyle = "#0A0A0A";
+          ctx.fill();
+          ctx.restore();
+        }
+
+        const innerR = r * 0.48;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4 - Math.PI / 2;
+          const rad = i % 2 === 0 ? r * 1.18 : innerR;
+          const px = Math.cos(a) * rad;
+          const py = Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle =
+          isHovered || isSelected
+            ? isLightSurface
+              ? "#0F172A"
+              : "#FFFFFF"
+            : baseColor;
+        ctx.fill();
+        ctx.strokeStyle = universe === "neo-brutalism" ? "#0A0A0A" : accentHex;
+        ctx.lineWidth = Math.max(1.2, 1.8 / globalScale);
+        ctx.stroke();
+
+        // Center star pinpoint
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+        ctx.fillStyle = isLightSurface ? "#FFFFFF" : "#0B1120";
+        ctx.fill();
+        ctx.restore();
+
+        // Strand Star label pill
+        const fontSize =
+          isHovered || isSelected
+            ? Math.max(9, 13.5 / globalScale)
+            : Math.max(7.5, 11 / globalScale);
+        ctx.font = `700 ${fontSize}px monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const label = `${node.name} // STRAND`;
+        const textW = ctx.measureText(label).width;
+        const padX = fontSize * 0.55;
+        const padY = fontSize * 0.34;
+        const bW = textW + padX * 2;
+        const bH = fontSize + padY * 2;
+        const yOffset = r * 1.55 + bH / 2 + 5;
+
+        ctx.fillStyle = isLightSurface
+          ? "rgba(255, 255, 255, 0.96)"
+          : "rgba(13, 16, 23, 0.94)";
+        ctx.beginPath();
+        ctx.roundRect(
+          node.x - bW / 2,
+          node.y + yOffset - bH / 2,
+          bW,
+          bH,
+          universe === "neo-brutalism" || universe === "broken-grid" ? 0 : 4
+        );
+        ctx.fill();
+
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = Math.max(0.9, 1.3 / globalScale);
+        ctx.stroke();
+
+        ctx.fillStyle = isLightSurface ? "#0F172A" : "#F8FAFC";
+        ctx.fillText(label, node.x, node.y + yOffset);
+        ctx.restore();
+        return;
+      }
+
+      // ─── 1c. STRAND CATEGORY NODES (Medium Hexagonal Hubs under Active Strands) ───
+      if (node.tier === "strand-category") {
+        const catR = isHovered || isSelected ? 8.2 : 6.6;
+        ctx.save();
+        ctx.translate(node.x, node.y);
+
+        // Hexagon geometry visually distinct from circular courses and small note dots
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3 - Math.PI / 6;
+          const px = Math.cos(a) * catR;
+          const py = Math.sin(a) * catR;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle =
+          isHovered || isSelected
+            ? isLightSurface
+              ? "#0F172A"
+              : "#FFFFFF"
+            : isLightSurface
+            ? "rgba(255, 255, 255, 0.92)"
+            : "rgba(9, 15, 26, 0.92)";
+        ctx.fill();
+        ctx.strokeStyle =
+          universe === "neo-brutalism" ? "#0A0A0A" : baseColor;
+        ctx.lineWidth = Math.max(1.2, 1.7 / globalScale);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, catR * 0.36, 0, Math.PI * 2);
+        ctx.fillStyle = baseColor;
+        ctx.fill();
+        ctx.restore();
+
+        const showCatLabel =
+          isHovered ||
+          isSelected ||
+          scopeFilter === "ctf" ||
+          scopeFilter === "strands" ||
+          globalScale >= 0.72;
+        if (showCatLabel) {
+          const fontSize =
+            isHovered || isSelected
+              ? Math.max(7.5, 11.5 / globalScale)
+              : Math.max(5.5, 8.5 / globalScale);
+          ctx.font = `600 ${fontSize}px monospace`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const label = node.name;
+          const textW = ctx.measureText(label).width;
+          const padX = fontSize * 0.45;
+          const padY = fontSize * 0.28;
+          const bW = textW + padX * 2;
+          const bH = fontSize + padY * 2;
+          const yOffset = catR + bH / 2 + 3.5;
+
+          ctx.fillStyle = isLightSurface
+            ? "rgba(255, 255, 255, 0.94)"
+            : "rgba(13, 16, 23, 0.90)";
+          ctx.beginPath();
+          ctx.roundRect(
+            node.x - bW / 2,
+            node.y + yOffset - bH / 2,
+            bW,
+            bH,
+            universe === "neo-brutalism" || universe === "broken-grid" ? 0 : 3
+          );
+          ctx.fill();
+          ctx.strokeStyle = isHovered || isSelected ? baseColor : `rgba(${rgb}, 0.55)`;
+          ctx.lineWidth = Math.max(0.6, 0.9 / globalScale);
+          ctx.stroke();
+
+          ctx.fillStyle = isLightSurface ? "#0F172A" : "#E2E8F0";
+          ctx.fillText(label, node.x, node.y + yOffset);
+        }
+
         ctx.restore();
         return;
       }
@@ -1102,14 +1611,15 @@ export default function ObsidianGraph() {
       ctx.restore();
     },
     [
-      hoverNode,
       selectedNode,
       neighborMap,
       isLightSurface,
       universe,
+      scopeFilter,
       getNodeColor,
       isNoteCompleted,
-      singularityAuraCanvas,
+      coreAuraCanvas,
+      strandAuraCanvas,
       parallaxSunCanvas,
       starGlowSprites,
     ]
@@ -1119,10 +1629,29 @@ export default function ObsidianGraph() {
     () => graphData.nodes.filter((n) => n.tier === "star").length,
     [graphData.nodes]
   );
+  const strandCount = useMemo(
+    () => graphData.nodes.filter((n) => n.tier === "strand").length,
+    [graphData.nodes]
+  );
+  const categoryCount = useMemo(
+    () => graphData.nodes.filter((n) => n.tier === "strand-category").length,
+    [graphData.nodes]
+  );
   const satelliteCount = useMemo(
     () => graphData.nodes.filter((n) => n.tier === "satellite").length,
     [graphData.nodes]
   );
+
+  const handleScopeChange = useCallback((nextScope: GraphScopeFilter) => {
+    setScopeFilter(nextScope);
+    if (nextScope === "strands" || nextScope === "ctf") {
+      setActiveDomain("all");
+      setActiveYear("all");
+      setTimeout(() => {
+        fgRef.current?.zoomToFit(500, 60);
+      }, 260);
+    }
+  }, []);
 
   const selectedIsCompleted =
     selectedNode?.tier === "satellite" && selectedNode.path
@@ -1130,8 +1659,12 @@ export default function ObsidianGraph() {
       : false;
 
   const selectedCourseSimulators = useMemo(() => {
-    if (!selectedNode?.courseCode) return [];
-    return getSimulatorsForCourse(selectedNode.courseCode);
+    if (!selectedNode) return [];
+    return getSimulatorsForNoteContext({
+      courseCode: selectedNode.courseCode,
+      strandSlug: selectedNode.strandSlug,
+      categoryName: selectedNode.categoryName,
+    });
   }, [selectedNode]);
 
   const selectedNeighbors = useMemo(() => {
@@ -1157,15 +1690,58 @@ export default function ObsidianGraph() {
             <div className="flex flex-col items-center gap-4">
               <div className="w-8 h-8 border-t-2 border-[var(--zen-cyan)] rounded-full animate-spin" />
               <p className="font-mono text-xs tracking-[0.3em] text-[var(--zen-cyan)]/80 uppercase">
-                INITIALIZING SINGULARITY KNOWLEDGE GRAPH...
+                INITIALIZING ENGRAM KNOWLEDGE GRAPH...
               </p>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Top-Left Portfolio Graph HUD Controls */}
+      {/* Top-Left Knowledge Graph HUD Controls */}
       <div className="absolute top-4 left-4 right-4 sm:right-auto sm:max-w-3xl z-20 p-2.5 rounded-xl backdrop-blur-xl bg-[var(--zen-card)]/90 border border-[var(--zen-border)] shadow-xl universe-card space-y-2">
+        {/* Primary Constellation Scope Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 pb-1.5 border-b border-[var(--zen-border)]/60">
+          <span className="text-[9px] font-mono uppercase tracking-widest text-[var(--zen-ink-muted)] mr-1 hidden sm:inline">
+            VIEW:
+          </span>
+          {(
+            [
+              { id: "all", label: "All" },
+              { id: "academic", label: "Academic" },
+              { id: "strands", label: "Special Strands" },
+              { id: "ctf", label: "CTF" },
+            ] as { id: GraphScopeFilter; label: string }[]
+          ).map((pill) => {
+            const isActive = scopeFilter === pill.id;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => handleScopeChange(pill.id)}
+                className={`px-2.5 py-1 rounded text-[10px] font-mono tracking-wider uppercase transition-all border ${
+                  isActive
+                    ? universe === "neo-brutalism"
+                      ? "border-[#0A0A0A] bg-[#C5221F] text-[#FFFFFF] font-bold"
+                      : "border-[var(--zen-cyan)] bg-[var(--zen-cyan)]/15 text-[var(--zen-cyan)] font-semibold"
+                    : "border-[var(--zen-border)]/60 text-[var(--zen-ink-muted)] hover:text-[var(--zen-snow)] hover:border-[var(--zen-cyan)]/40 bg-[var(--zen-void)]/40"
+                }`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setHudExpanded((e) => !e)}
+            aria-label="Toggle graph filters panel"
+            className="ml-auto px-2 py-1 rounded text-[10px] font-mono border border-[var(--zen-border)] text-[var(--zen-ink-muted)] hover:text-[var(--zen-cyan)]"
+          >
+            {hudExpanded ? "[- FILTERS]" : "[+ FILTERS]"}
+          </button>
+        </div>
+
+        {/* Domain Filter Chips */}
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: "all" as const, label: "ALL DOMAINS", color: "#00E5FF" },
@@ -1194,15 +1770,6 @@ export default function ObsidianGraph() {
               </button>
             );
           })}
-
-          <button
-            type="button"
-            onClick={() => setHudExpanded((e) => !e)}
-            aria-label="Toggle graph filters panel"
-            className="ml-auto px-2 py-1 rounded text-[10px] font-mono border border-[var(--zen-border)] text-[var(--zen-ink-muted)] hover:text-[var(--zen-cyan)]"
-          >
-            {hudExpanded ? "[- FILTERS]" : "[+ FILTERS]"}
-          </button>
         </div>
 
         {hudExpanded && (
@@ -1289,16 +1856,57 @@ export default function ObsidianGraph() {
         )}
       </div>
 
+      {/* Compact Coming-Soon Hover Tooltip */}
+      <AnimatePresence>
+        {comingSoonHoverNode &&
+          selectedNode?.id !== comingSoonHoverNode.id && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: motionTokens.easing.engram }}
+              className="pointer-events-none absolute top-4 right-4 z-30 max-w-xs px-3.5 py-2.5 rounded-lg border border-dashed border-[var(--zen-border)] bg-[var(--zen-card)]/95 backdrop-blur-xl shadow-xl universe-card"
+            >
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-1.5 py-0.5 text-[9px] font-mono tracking-widest uppercase border border-[var(--zen-border)] text-[var(--zen-ink-muted)]">
+                  COMING SOON
+                </span>
+                <span className="text-[10px] font-mono uppercase text-[var(--zen-cyan)]">
+                  {comingSoonHoverNode.domainLabel || "STRAND"}
+                </span>
+              </div>
+              <p className="text-xs font-semibold text-[var(--zen-snow)]">
+                {comingSoonHoverNode.name}
+              </p>
+              <p className="text-[11px] text-[var(--zen-ink-muted)] mt-0.5 line-clamp-2">
+                {comingSoonHoverNode.excerpt}
+              </p>
+            </motion.div>
+          )}
+      </AnimatePresence>
+
       {/* Bottom-Right Spatial HUD Overlay */}
       <div className="absolute bottom-6 right-6 z-20 flex flex-wrap items-center gap-3 backdrop-blur-xl rounded-lg px-4 py-2 shadow-2xl bg-[var(--zen-card)] border border-[var(--zen-border)] universe-card">
         <div className="flex gap-3 text-[10px] font-mono text-[var(--zen-frost)]">
           <span>
-            <strong className="text-[var(--zen-cyan)]">1</strong> SINGULARITY
+            <strong className="text-[var(--zen-cyan)]">1</strong> ROOT HUB
           </span>
-          <span>
-            <strong className="text-[var(--zen-cyan)]">{starCount}</strong> COURSES
-          </span>
-          {nodeTypeFilter !== "courses" && (
+          {starCount > 0 && (
+            <span>
+              <strong className="text-[var(--zen-cyan)]">{starCount}</strong> COURSES
+            </span>
+          )}
+          {strandCount > 0 && (
+            <span>
+              <strong className="text-[var(--zen-cyan)]">{strandCount}</strong> STRANDS
+            </span>
+          )}
+          {categoryCount > 0 && (scopeFilter === "strands" || scopeFilter === "ctf") && (
+            <span>
+              <strong className="text-[var(--zen-cyan)]">{categoryCount}</strong> CATEGORIES
+            </span>
+          )}
+          {nodeTypeFilter !== "courses" && satelliteCount > 0 && (
             <span>
               <strong className="text-[var(--zen-cyan)]">{satelliteCount}</strong> NODES
             </span>
@@ -1315,7 +1923,7 @@ export default function ObsidianGraph() {
           }}
           className="text-[10px] font-mono tracking-wider text-[var(--zen-cyan)] hover:text-[var(--zen-snow)] transition-colors uppercase"
         >
-          [ RESET SINGULARITY ]
+          [ RESET CENTER ]
         </button>
         <button
           type="button"
@@ -1335,14 +1943,20 @@ export default function ObsidianGraph() {
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.25, ease: motionTokens.easing.engram }}
             aria-label="Monograph and Simulator Telemetry Drawer"
-            className="absolute bottom-4 sm:bottom-8 left-4 sm:left-8 right-4 sm:right-auto sm:w-[26rem] bg-[var(--zen-card)] backdrop-blur-2xl border border-[var(--zen-border)] p-5 rounded-xl shadow-2xl z-50 flex flex-col pointer-events-auto universe-card space-y-3"
+            className="absolute bottom-4 sm:bottom-8 left-4 sm:left-8 right-4 sm:right-auto sm:w-[26rem] max-h-[65dvh] sm:max-h-[calc(100dvh-7rem)] overflow-y-auto custom-scrollbar bg-[var(--zen-card)] backdrop-blur-2xl border border-[var(--zen-border)] p-5 rounded-xl shadow-2xl z-30 flex flex-col pointer-events-auto universe-card space-y-3"
           >
             <div className="flex justify-between items-start border-b border-[var(--zen-border)] pb-3">
               <div className="min-w-0 pr-2 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="px-2 py-0.5 text-[9px] font-mono tracking-widest uppercase rounded border border-[var(--zen-cyan)]/40 bg-[var(--zen-cyan)]/10 text-[var(--zen-cyan)] font-semibold">
                     {selectedNode.tier === "sun"
-                      ? "SINGULARITY CORE"
+                      ? "CORE HUB"
+                      : selectedNode.tier === "strand"
+                      ? selectedNode.strandStatus === "coming-soon"
+                        ? "SPECIAL STRAND · COMING SOON"
+                        : `SPECIAL STRAND · ${selectedNode.domainLabel || "ACTIVE"}`
+                      : selectedNode.tier === "strand-category"
+                      ? `STRAND CATEGORY · ${selectedNode.strandId || "STRAND"}`
                       : selectedNode.tier === "star"
                       ? `COURSE · ${selectedNode.track || "CORE CS"}`
                       : selectedNode.isReviewer
@@ -1383,7 +1997,7 @@ export default function ObsidianGraph() {
 
             <p className="text-[var(--zen-frost)] text-xs leading-relaxed line-clamp-3">
               {selectedNode.excerpt ||
-                "Academic monograph indexed in the Project Engram Knowledge Graph."}
+                "Technical monograph indexed in the Project Engram Knowledge Graph."}
             </p>
 
             {/* Tags Chips */}
@@ -1421,6 +2035,14 @@ export default function ObsidianGraph() {
               </div>
             )}
 
+            {/* Coming Soon Non-Navigable Notice */}
+            {selectedNode.tier === "strand" &&
+              selectedNode.strandStatus === "coming-soon" && (
+                <div className="p-2.5 rounded border border-dashed border-[var(--zen-border)] bg-[var(--zen-void)]/60 text-[11px] font-mono text-[var(--zen-ink-muted)]">
+                  COMING SOON // This Special Strand shell is registered in the Knowledge Graph and will unlock once monographs are published.
+                </div>
+              )}
+
             {/* Primary Read Monograph CTA & Done Toggle */}
             {selectedNode.path && (
               <div className="space-y-2 pt-1">
@@ -1433,6 +2055,10 @@ export default function ObsidianGraph() {
                     <span>
                       {selectedNode.tier === "sun"
                         ? "OPEN DIRECTORY"
+                        : selectedNode.tier === "strand"
+                        ? `EXPLORE ${selectedNode.name}`
+                        : selectedNode.tier === "strand-category"
+                        ? "OPEN CATEGORY"
                         : selectedNode.tier === "star"
                         ? `EXPLORE ${selectedNode.name}`
                         : "READ MONOGRAPH"}
@@ -1456,11 +2082,28 @@ export default function ObsidianGraph() {
                   )}
                 </div>
 
+                {/* External Reference Links for Active Special Strands */}
+                {selectedNode.resources && selectedNode.resources.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedNode.resources.map((res) => (
+                      <a
+                        key={res.url}
+                        href={res.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2.5 py-1 rounded border border-[var(--zen-border)] hover:border-[var(--zen-cyan)] bg-[var(--zen-void)]/70 text-[10px] font-mono text-[var(--zen-frost)] hover:text-[var(--zen-cyan)] transition-colors"
+                      >
+                        {res.label} ↗
+                      </a>
+                    ))}
+                  </div>
+                )}
+
                 {/* Secondary Launch Course Simulator Shortcut */}
                 {selectedCourseSimulators.length > 0 && (
                   <Link
-                    href={`/simulators?id=${selectedCourseSimulators[0].id}`}
-                    className="w-full py-2 px-3 rounded border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 hover:text-emerald-100 font-mono text-[10px] tracking-wider uppercase transition-all flex items-center justify-between gap-2"
+                    href={`/simulators?sim=${selectedCourseSimulators[0].id}`}
+                    className="w-full py-2 px-3 rounded border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-[var(--zen-status-ok)] hover:text-[var(--zen-snow)] font-mono text-[10px] tracking-wider uppercase transition-all flex items-center justify-between gap-2"
                   >
                     <span className="truncate">
                       SIMULATOR: {selectedCourseSimulators[0].title}
@@ -1483,6 +2126,7 @@ export default function ObsidianGraph() {
         nodeLabel={handleNodeLabel}
         nodeColor={getNodeColor}
         linkColor={getLinkColor}
+        linkLineDash={getLinkLineDash}
         nodeRelSize={5}
         linkWidth={getLinkWidth}
         linkDirectionalParticles={getLinkDirectionalParticles}
