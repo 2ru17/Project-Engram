@@ -102,7 +102,7 @@ function stripUnsafeHtmlForSsr(dirty: string, config?: SanitizeConfig): string {
   }
 
   return sanitized.replace(
-    /<([a-zA-Z][^\s/>]*)([^>]*)>/g,
+    /<([a-zA-Z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g,
     (full, tagName: string, attrs: string) => {
       if (!attrs) return full;
       return `<${tagName}${sanitizeTagAttributesForSsr(attrs)}>`;

@@ -68,23 +68,41 @@ export function computeCrc16Hex(input: string): string {
   return crc.toString(16).toUpperCase().padStart(4, "0");
 }
 
-function sanitizeRelativeNoteSegment(raw: string): string | null {
-  const cleaned = raw.replace(/[\u0000-\u001f\u007f]/g, "").trim();
-  if (!cleaned) return null;
-  const lower = cleaned.toLowerCase();
-  if (
+function hasUnsafeSegmentPattern(val: string): boolean {
+  const lower = val.toLowerCase();
+  return (
     lower.startsWith("javascript:") ||
     lower.startsWith("vbscript:") ||
     lower.startsWith("data:") ||
     lower.startsWith("http:") ||
     lower.startsWith("https:") ||
-    cleaned.startsWith("//") ||
-    cleaned.includes("\\") ||
-    cleaned.includes("..")
-  ) {
-    return null;
+    val.startsWith("//") ||
+    val.includes("\\") ||
+    val.includes("..")
+  );
+}
+
+export function sanitizeRelativeNoteSegment(raw: string): string | null {
+  const cleaned = raw.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  if (!cleaned || hasUnsafeSegmentPattern(cleaned)) return null;
+
+  // Decode percent-encoded traversal sequences (e.g. %2e%2e, %252e%252e) before accepting
+  let decoded = cleaned;
+  for (let pass = 0; pass < 2; pass++) {
+    try {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+    } catch {
+      return null;
+    }
   }
-  return cleaned.replace(/^\/+/, "");
+  const decodedClean = decoded.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  if (!decodedClean || hasUnsafeSegmentPattern(decodedClean)) return null;
+
+  const stripped = decodedClean.replace(/^\/+/, "");
+  if (!stripped || hasUnsafeSegmentPattern(stripped)) return null;
+  return stripped;
 }
 
 function toBase64Url(str: string): string {

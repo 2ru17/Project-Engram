@@ -26,10 +26,10 @@ const nextConfig: NextConfig = {
             value: [
               "default-src 'self'",
               `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com data:",
               "img-src 'self' data: blob:",
-              `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+              `connect-src 'self' https://vitals.vercel-insights.com${isDev ? " ws: wss:" : ""}`,
               "frame-src 'none'",
               "frame-ancestors 'none'",
               "object-src 'none'",

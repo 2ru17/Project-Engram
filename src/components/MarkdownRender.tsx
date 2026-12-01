@@ -5,6 +5,7 @@ import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import rehypeRaw from "rehype-raw";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeReact from "rehype-react";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
@@ -14,13 +15,34 @@ import rehypeKatex from "rehype-katex";
 import * as prod from "react/jsx-runtime";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { sanitizeHtml } from "@/lib/sanitize";
 import { MCQSection } from "@/components/MCQSection";
 import { parseMCQSection } from "@/lib/mcq-parser";
 import { SimulatorRenderer } from "@/components/simulators/SimulatorRenderer";
 import { CircuitDiagram } from "@/components/diagrams/CircuitDiagram";
+import { COURSE_REGISTRY } from "@/lib/course-registry";
 
 const MermaidBlock = dynamic(() => import("@/components/MermaidBlock"), { ssr: false });
+
+const KNOWN_COURSE_CODES = new Set(Object.keys(COURSE_REGISTRY));
+
+function buildWikilinkHref(rawTarget: string): string {
+  const trimmed = rawTarget.trim().replace(/^\/+/, "");
+  if (!trimmed) return "#";
+
+  const [pathPart, hashPart] = trimmed.split("#");
+  const segments = pathPart.split("/");
+  const firstUpper = segments[0]?.toUpperCase();
+  const isCanonicalMultiSegment =
+    segments.length > 1 &&
+    (firstUpper === "STRANDS" || KNOWN_COURSE_CODES.has(firstUpper));
+
+  const encodedPath = isCanonicalMultiSegment
+    ? segments.map((seg) => encodeURIComponent(seg.trim())).join("/")
+    : encodeURIComponent(pathPart.trim());
+
+  const hashSuffix = hashPart ? `#${encodeURIComponent(hashPart.trim())}` : "";
+  return `/notes/${encodedPath}${hashSuffix}`;
+}
 
 // Custom plugin to parse Obsidian wikilinks [[Target|Alias]]
 function remarkWikilink() {
@@ -44,7 +66,7 @@ function remarkWikilink() {
 
           newChildren.push({
             type: "link",
-            url: target,
+            url: buildWikilinkHref(target),
             data: { hProperties: { className: "ww-wikilink" } },
             children: [{ type: "text", value: alias }],
           });
@@ -182,8 +204,10 @@ function CodeBlockPre({ children, ...props }: any) {
     return null;
   })();
 
-  if (!lang) {
-    if (ganttData || (rawCode.includes("|") && /\d+[\s\d]+/.test(rawCode))) {
+  if (ganttData) {
+    lang = "TIMELINE // GANTT";
+  } else if (!lang) {
+    if (rawCode.includes("|") && /\d+[\s\d]+/.test(rawCode)) {
       lang = "TIMELINE // GANTT";
     } else {
       lang = "TEXT";
@@ -197,12 +221,12 @@ function CodeBlockPre({ children, ...props }: any) {
   };
 
   return (
-    <div className="relative my-8 border border-[var(--zen-border)] bg-[var(--zen-card)] group shadow-xl">
+    <div className="engram-code-block relative my-8 w-full max-w-full min-w-0 border border-[var(--zen-border)] bg-[var(--zen-card)] group shadow-xl">
       {/* Corner Brackets */}
-      <span className="pointer-events-none absolute -top-2 -left-1 font-mono text-xs text-[var(--zen-cyan)] select-none">
+      <span className="pointer-events-none absolute -top-2 -left-1 font-mono text-xs text-[var(--zen-cyan)] select-none print:hidden">
         『
       </span>
-      <span className="pointer-events-none absolute -bottom-2 -right-1 font-mono text-xs text-[var(--zen-cyan)] select-none">
+      <span className="pointer-events-none absolute -bottom-2 -right-1 font-mono text-xs text-[var(--zen-cyan)] select-none print:hidden">
         』
       </span>
 
@@ -213,14 +237,14 @@ function CodeBlockPre({ children, ...props }: any) {
         </span>
         <button
           onClick={handleCopy}
-          className="text-[var(--zen-ink-muted)] hover:text-[var(--zen-cyan)] transition-colors tracking-wider"
+          className="text-[var(--zen-ink-muted)] hover:text-[var(--zen-cyan)] transition-colors tracking-wider print:hidden"
         >
           {copied ? "COPIED" : "COPY"}
         </button>
       </div>
 
       {ganttData ? (
-        <div className="p-5 sm:p-6 overflow-x-auto bg-[var(--zen-void)]/80">
+        <div className="w-full max-w-full p-5 sm:p-6 overflow-x-auto bg-[var(--zen-void)]/80">
           <div className="flex items-stretch min-w-max w-full pt-1 pb-6 px-2">
             {ganttData.segments.map((seg, i) => {
               const start = Number(ganttData.times[i]);
@@ -267,11 +291,16 @@ function CodeBlockPre({ children, ...props }: any) {
           </div>
         </div>
       ) : (
-        <pre className="p-5 font-mono text-xs sm:text-sm overflow-x-auto text-[var(--zen-frost)] leading-relaxed bg-[var(--zen-void)]/80 whitespace-pre" {...props}>
-          <code className="block w-full bg-transparent border-0 p-0 text-inherit font-mono leading-relaxed whitespace-pre">
-            {rawCode}
-          </code>
-        </pre>
+        <div className="w-full max-w-full overflow-x-auto custom-scrollbar">
+          <pre
+            className="w-full max-w-full overflow-x-auto p-5 font-mono text-xs sm:text-sm text-[var(--zen-frost)] leading-relaxed bg-[var(--zen-void)]/80 whitespace-pre"
+            {...props}
+          >
+            <code className="block min-w-max bg-transparent border-0 p-0 text-inherit font-mono leading-relaxed whitespace-pre">
+              {rawCode}
+            </code>
+          </pre>
+        </div>
       )}
     </div>
   );
@@ -281,7 +310,12 @@ CodeBlockPre.displayName = "CodeBlockPre";
 const components = {
   a: ({ href, className, children, ...props }: any) => {
     if (className === "ww-wikilink" || className?.includes("internal")) {
-      const linkTarget = href ? `/notes/${href.replace(/^\//, "").toLowerCase()}` : "#";
+      const linkTarget =
+        typeof href === "string" && href.startsWith("/notes/")
+          ? href
+          : href
+          ? buildWikilinkHref(String(href))
+          : "#";
       return (
         <Link
           href={linkTarget}
@@ -326,9 +360,11 @@ const components = {
   ul: (props: any) => <ul className="space-y-2 list-none pl-2 my-5" {...props} />,
   ol: (props: any) => <ol className="space-y-2 list-decimal pl-6 my-5 text-[var(--zen-frost)]" {...props} />,
   li: ({ children, ...props }: any) => (
-    <li className="flex gap-3 items-start group" {...props}>
+    <li className="flex gap-3 items-start group min-w-0" {...props}>
       <span className="mt-2 w-1.5 h-1.5 rotate-45 bg-[var(--zen-cyan)] shadow-[0_0_8px_rgba(0,229,255,0.4)] shrink-0" />
-      <span className="text-[var(--zen-frost)] leading-relaxed text-[0.98em]">{children}</span>
+      <span className="min-w-0 flex-1 break-words text-[var(--zen-frost)] leading-relaxed text-[0.98em]">
+        {children}
+      </span>
     </li>
   ),
   blockquote: (props: any) => {
@@ -359,31 +395,31 @@ const components = {
       } else if (type === "tip" || type === "summary" || type === "success") {
         title = "ENGINEERING INSIGHT // 知見";
         seal = "知";
-        borderColor = "border-[#10B981]";
-        textColor = "text-[#10B981]";
-        bgColor = "bg-[#10B981]/5";
+        borderColor = "border-[var(--zen-status-ok)]";
+        textColor = "text-[var(--zen-status-ok)]";
+        bgColor = "bg-emerald-500/5";
       } else if (type === "warning" || type === "caution") {
         title = "SYSTEM INVARIANT // 規矩";
         seal = "規";
-        borderColor = "border-[#F59E0B]";
-        textColor = "text-[#F59E0B]";
-        bgColor = "bg-[#F59E0B]/5";
+        borderColor = "border-[var(--zen-status-warn)]";
+        textColor = "text-[var(--zen-status-warn)]";
+        bgColor = "bg-amber-500/5";
       } else if (type === "danger" || type === "error") {
         title = "CRITICAL ANTI-PATTERN // 禁忌";
         seal = "禁";
-        borderColor = "border-[#E63946]";
-        textColor = "text-[#E63946]";
-        bgColor = "bg-[#E63946]/5";
+        borderColor = "border-[var(--zen-status-err)]";
+        textColor = "text-[var(--zen-status-err)]";
+        bgColor = "bg-rose-500/5";
       } else if (type === "example") {
         title = "IMPLEMENTATION REFERENCE // 実例";
         seal = "例";
-        borderColor = "border-[var(--zen-steel)]";
-        textColor = "text-[var(--zen-steel)]";
-        bgColor = "bg-[var(--zen-steel)]/5";
+        borderColor = "border-[var(--zen-status-purple)]";
+        textColor = "text-[var(--zen-status-purple)]";
+        bgColor = "bg-purple-500/5";
       }
 
       return (
-        <div className={`my-8 border-l-2 ${borderColor} ${bgColor} p-5 bg-[var(--zen-card)] border border-[var(--zen-border)] rounded-sm shadow-md`}>
+        <div className={`engram-callout my-8 w-full max-w-full min-w-0 border-l-2 ${borderColor} ${bgColor} p-5 bg-[var(--zen-card)] border border-[var(--zen-border)] rounded-sm shadow-md`}>
           <div className="flex items-center gap-3 mb-3 border-b border-[var(--zen-border)] pb-2.5">
             <div
               className={`w-6 h-6 border ${borderColor} ${textColor} text-xs font-semibold grid place-items-center bg-[var(--zen-void)] font-serif`}
@@ -394,13 +430,13 @@ const components = {
               {title}
             </span>
           </div>
-          <div className="text-[var(--zen-snow)] text-sm leading-relaxed">{props.children}</div>
+          <div className="min-w-0 overflow-x-auto text-[var(--zen-snow)] text-sm leading-relaxed">{props.children}</div>
         </div>
       );
     }
 
     return (
-      <blockquote className="border-l-2 border-[var(--zen-cyan)]/60 pl-5 my-6 italic text-[var(--zen-frost)] text-sm bg-[var(--zen-card)] py-2.5">
+      <blockquote className="w-full max-w-full min-w-0 overflow-x-auto border-l-2 border-[var(--zen-cyan)]/60 pl-5 my-6 italic text-[var(--zen-frost)] text-sm bg-[var(--zen-card)] py-2.5">
         {props.children}
       </blockquote>
     );
@@ -409,14 +445,14 @@ const components = {
   code: ({ className, children, ...props }: any) => {
     if (className?.includes("language-") || className?.includes("block")) {
       return (
-        <code className={`block w-full bg-transparent border-0 p-0 text-inherit font-mono leading-relaxed whitespace-pre ${className || ""}`} {...props}>
+        <code className={`block min-w-max bg-transparent border-0 p-0 text-inherit font-mono leading-relaxed whitespace-pre ${className || ""}`} {...props}>
           {children}
         </code>
       );
     }
     return (
       <code
-        className={`px-1.5 py-0.5 rounded font-mono text-[var(--zen-cyan)] bg-[var(--zen-card)] border border-[var(--zen-border)] text-[0.88em] font-medium inline-block my-0.5 ${className || ""}`}
+        className={`px-1.5 py-0.5 rounded font-mono text-[var(--zen-cyan)] bg-[var(--zen-card)] border border-[var(--zen-border)] text-[0.88em] font-medium inline break-words ${className || ""}`}
         {...props}
       >
         {children}
@@ -462,7 +498,7 @@ const components = {
     <hr className="my-8 border-none h-px bg-gradient-to-r from-transparent via-[var(--zen-border)] to-transparent opacity-60" {...props} />
   ),
   table: ({ children, className, ...props }: any) => (
-    <div className="my-8 w-full overflow-x-auto rounded-sm border border-[var(--zen-border)] bg-[var(--zen-card)] shadow-lg">
+    <div className="engram-table-wrap my-8 w-full max-w-full min-w-0 overflow-x-auto rounded-sm border border-[var(--zen-border)] bg-[var(--zen-card)] shadow-lg">
       <table className={`w-full border-collapse text-left text-sm ${className || ""}`} {...props}>
         {children}
       </table>
@@ -511,19 +547,6 @@ const components = {
   },
 };
 
-const FORBIDDEN_TAGS = new Set([
-  "script",
-  "iframe",
-  "object",
-  "embed",
-  "applet",
-  "base",
-  "meta",
-  "link",
-  "style",
-  "form",
-]);
-
 function isUnsafeUrl(val: unknown): boolean {
   if (typeof val !== "string") return false;
   const cleaned = val.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
@@ -534,63 +557,39 @@ function isUnsafeUrl(val: unknown): boolean {
   );
 }
 
-interface AstNode {
-  type?: string;
-  tagName?: string;
-  value?: string;
-  properties?: Record<string, unknown>;
-  children?: AstNode[];
-}
-
-// Sanitizes standalone HTML nodes using sanitizeHtml without corrupting multi-block wrapper tags (<details>)
-function remarkSanitizeHtml() {
-  return (tree: AstNode) => {
-    const visit = (node: AstNode) => {
-      if (node.type === "html" && typeof node.value === "string") {
-        const val = node.value.trim();
-        const isWrapperTag = /^<\/?(?:details|summary)\b[^>]*>$/i.test(val);
-        if (!isWrapperTag && val.length > 0 && !val.startsWith("<!--")) {
-          node.value = sanitizeHtml(val);
-        }
-      }
-      if (Array.isArray(node.children)) {
-        for (const child of node.children) visit(child);
-      }
-    };
-    visit(tree);
-  };
-}
-
-// Strips forbidden HTML elements and inline event handlers parsed by rehypeRaw before KaTeX runs
-function rehypeSanitizeHast() {
-  return (tree: AstNode) => {
-    const walk = (node: AstNode) => {
-      if (!node || !Array.isArray(node.children)) return;
-      node.children = node.children.filter((child) => {
-        if (child.type === "element" && FORBIDDEN_TAGS.has(String(child.tagName).toLowerCase())) {
-          return false;
-        }
-        return true;
-      });
-      for (const child of node.children) {
-        if (child.type === "element" && child.properties) {
-          for (const key of Object.keys(child.properties)) {
-            if (/^on/i.test(key)) {
-              delete child.properties[key];
-            } else if (
-              (key === "href" || key === "src" || key === "action" || key === "formAction") &&
-              isUnsafeUrl(child.properties[key])
-            ) {
-              delete child.properties[key];
-            }
-          }
-        }
-        walk(child);
-      }
-    };
-    walk(tree);
-  };
-}
+// Deterministic parser-grade HAST allowlist schema applied immediately after rehypeRaw
+// and BEFORE rehypeKatex, identically on SSR and CSR.
+// Permits GitHub-safe Markdown HTML plus <details open>/<summary>, wikilink className,
+// and remark-math / language-* code classes while stripping scripts, SVGs, forms,
+// event handlers, and inline styles.
+const ENGRAM_SANITIZE_SCHEMA = {
+  ...defaultSchema,
+  tagNames: Array.from(
+    new Set([...(defaultSchema.tagNames || []), "details", "summary"])
+  ),
+  attributes: {
+    ...defaultSchema.attributes,
+    a: [...(defaultSchema.attributes?.a || []), ["className", "ww-wikilink"]],
+    code: [
+      ...(defaultSchema.attributes?.code || []),
+      ["className", /^language-[\w:-]+$/, "math-inline", "math-display", "block"],
+    ],
+    pre: [
+      ...(defaultSchema.attributes?.pre || []),
+      ["className", "math-display"],
+    ],
+    span: [
+      ...(defaultSchema.attributes?.span || []),
+      ["className", "math", "math-inline"],
+    ],
+    div: [
+      ...(defaultSchema.attributes?.div || []),
+      ["className", "math", "math-display"],
+    ],
+    details: [...(defaultSchema.attributes?.details || []), "open"],
+    summary: [...(defaultSchema.attributes?.summary || [])],
+  },
+};
 
 // Helper to normalize indented list items and repair common LaTeX/table edge cases outside fenced code blocks
 function normalizeContentAndMath(text: string): string {
@@ -676,7 +675,7 @@ const mcqBlockComponents = {
   ...components,
   p: (props: any) => <p className="mb-3 last:mb-0 text-[var(--zen-snow)] leading-relaxed" {...props} />,
   table: ({ children, className, ...props }: any) => (
-    <div className="my-3 w-full overflow-x-auto rounded-sm border border-[var(--zen-border)] bg-[var(--zen-void)]/70 shadow-md">
+    <div className="my-3 w-full max-w-full min-w-0 overflow-x-auto rounded-sm border border-[var(--zen-border)] bg-[var(--zen-void)]/70 shadow-md">
       <table className={`w-full border-collapse text-left text-xs sm:text-sm ${className || ""}`} {...props}>
         {children}
       </table>
@@ -713,14 +712,13 @@ export default function MarkdownRender({
   const file = useMemo(() => {
     const processor = unified()
       .use(remarkParse)
-      .use(remarkSanitizeHtml)
       .use(remarkWikilink)
       .use(remarkGfm)
       .use(remarkBreaks)
       .use(remarkMath)
       .use(remarkRehype, { allowDangerousHtml: true })
       .use(rehypeRaw)
-      .use(rehypeSanitizeHast)
+      .use(rehypeSanitize, ENGRAM_SANITIZE_SCHEMA)
       .use(rehypeSlug)
       .use(rehypeKatex)
       .use(rehypeReact, {
@@ -736,14 +734,13 @@ export default function MarkdownRender({
   const renderMCQMarkdown = useMemo(() => {
     const blockProcessor = unified()
       .use(remarkParse)
-      .use(remarkSanitizeHtml)
       .use(remarkWikilink)
       .use(remarkGfm)
       .use(remarkBreaks)
       .use(remarkMath)
       .use(remarkRehype, { allowDangerousHtml: true })
       .use(rehypeRaw)
-      .use(rehypeSanitizeHast)
+      .use(rehypeSanitize, ENGRAM_SANITIZE_SCHEMA)
       .use(rehypeKatex)
       .use(rehypeReact, {
         Fragment: React.Fragment,
@@ -754,13 +751,12 @@ export default function MarkdownRender({
 
     const inlineProcessor = unified()
       .use(remarkParse)
-      .use(remarkSanitizeHtml)
       .use(remarkWikilink)
       .use(remarkGfm)
       .use(remarkMath)
       .use(remarkRehype, { allowDangerousHtml: true })
       .use(rehypeRaw)
-      .use(rehypeSanitizeHast)
+      .use(rehypeSanitize, ENGRAM_SANITIZE_SCHEMA)
       .use(rehypeKatex)
       .use(rehypeReact, {
         Fragment: React.Fragment,
@@ -776,8 +772,8 @@ export default function MarkdownRender({
   }, []);
 
   return (
-    <article className="max-w-3xl mx-auto w-full">
-      <div className="markdown-body leading-relaxed">{file.result}</div>
+    <article className="max-w-3xl mx-auto w-full min-w-0 overflow-x-hidden print:overflow-visible">
+      <div className="markdown-body min-w-0 w-full max-w-full leading-relaxed">{file.result}</div>
       {mcqItems.length > 0 && <MCQSection items={mcqItems} renderMarkdown={renderMCQMarkdown} />}
     </article>
   );
