@@ -1,7 +1,6 @@
 @import "katex/dist/katex.min.css";
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is([data-theme="dark"] *));
 
@@ -31,6 +30,11 @@
   --color-zen-hanko: var(--zen-hanko);
   --color-zen-emerald: var(--zen-emerald);
   --color-zen-amber: var(--zen-amber);
+  --color-zen-status-ok: var(--zen-status-ok);
+  --color-zen-status-warn: var(--zen-status-warn);
+  --color-zen-status-err: var(--zen-status-err);
+  --color-zen-status-info: var(--zen-status-info);
+  --color-zen-status-purple: var(--zen-status-purple);
   --color-zen-border: var(--zen-border);
   --color-zen-card: var(--zen-card);
   --color-zen-card-hover: var(--zen-card-hover);
@@ -80,6 +84,11 @@ html[data-universe="cyber-zen"][data-theme="dark"] {
   --zen-hanko: #E63946;
   --zen-emerald: #10B981;
   --zen-amber: #F59E0B;
+  --zen-status-ok: #34D399;
+  --zen-status-warn: #FBBF24;
+  --zen-status-err: #FB7185;
+  --zen-status-info: #22D3EE;
+  --zen-status-purple: #C084FC;
   --zen-border: rgba(255, 255, 255, 0.12);
   --zen-card: rgba(8, 13, 23, 0.88);
   --zen-card-hover: rgba(12, 20, 34, 0.96);
@@ -107,11 +116,16 @@ html[data-universe="cyber-zen"][data-theme="light"] {
   --zen-frost: #27272A;
   --zen-snow: #09090B;
   --zen-ink-muted: #57534E;
-  --zen-ink-dim: #A8A29E;
-  --zen-cyan: #0284C7;
-  --zen-hanko: #DC2626;
-  --zen-emerald: #059669;
-  --zen-amber: #D97706;
+  --zen-ink-dim: #78716C;
+  --zen-cyan: #0369A1;
+  --zen-hanko: #B91C1C;
+  --zen-emerald: #047857;
+  --zen-amber: #B45309;
+  --zen-status-ok: #047857;
+  --zen-status-warn: #B45309;
+  --zen-status-err: #BE123C;
+  --zen-status-info: #0369A1;
+  --zen-status-purple: #6D28D9;
   --zen-border: rgba(120, 113, 108, 0.22);
   --zen-card: rgba(255, 253, 247, 0.92);
   --zen-card-hover: rgba(240, 236, 225, 0.98);
@@ -143,7 +157,12 @@ html[data-universe="neo-brutalism"] {
   --zen-cyan: #C5221F;
   --zen-hanko: #0A0A0A;
   --zen-emerald: #0D5C3A;
-  --zen-amber: #C5221F;
+  --zen-amber: #B45309;
+  --zen-status-ok: #047857;
+  --zen-status-warn: #9A3412;
+  --zen-status-err: #B91C1C;
+  --zen-status-info: #0369A1;
+  --zen-status-purple: #6D28D9;
   --zen-border: #0A0A0A;
   --zen-card: #FFFFFF;
   --zen-card-hover: #F9F8F5;
@@ -173,12 +192,17 @@ html[data-universe="minimalism"] {
   --zen-moon-silver: #4A4843;
   --zen-frost: #262523;
   --zen-snow: #0F0F0E;
-  --zen-ink-muted: #6E6C66;
-  --zen-ink-dim: #9E9B94;
+  --zen-ink-muted: #52504B;
+  --zen-ink-dim: #76736C;
   --zen-cyan: #111111;
-  --zen-hanko: #78756E;
-  --zen-emerald: #2E5A36;
-  --zen-amber: #6E6C66;
+  --zen-hanko: #57534E;
+  --zen-emerald: #166534;
+  --zen-amber: #92400E;
+  --zen-status-ok: #166534;
+  --zen-status-warn: #92400E;
+  --zen-status-err: #991B1B;
+  --zen-status-info: #075985;
+  --zen-status-purple: #5B21B6;
   --zen-border: #DEDBD3;
   --zen-card: #FFFFFF;
   --zen-card-hover: #F0EFEA;
@@ -208,12 +232,17 @@ html[data-universe="parallax"] {
   --zen-moon-silver: #C4B5FD;
   --zen-frost: #EDE9FE;
   --zen-snow: #F5F3FF;
-  --zen-ink-muted: #A78BFA;
-  --zen-ink-dim: #6D5B96;
-  --zen-cyan: #8B5CF6;
+  --zen-ink-muted: #B4A2FF;
+  --zen-ink-dim: #8D7BB8;
+  --zen-cyan: #A379FF;
   --zen-hanko: #C4B5FD;
-  --zen-emerald: #10B981;
-  --zen-amber: #A78BFA;
+  --zen-emerald: #34D399;
+  --zen-amber: #FBBF24;
+  --zen-status-ok: #34D399;
+  --zen-status-warn: #FBBF24;
+  --zen-status-err: #FDA4AF;
+  --zen-status-info: #38BDF8;
+  --zen-status-purple: #C4B5FD;
   --zen-border: rgba(139, 92, 246, 0.28);
   --zen-card: rgba(18, 10, 36, 0.90);
   --zen-card-hover: rgba(28, 16, 54, 0.96);
@@ -247,7 +276,12 @@ html[data-universe="broken-grid"] {
   --zen-cyan: #0D5C3A;
   --zen-hanko: #11281F;
   --zen-emerald: #0D5C3A;
-  --zen-amber: #166534;
+  --zen-amber: #9A3412;
+  --zen-status-ok: #0D5C3A;
+  --zen-status-warn: #9A3412;
+  --zen-status-err: #B91C1C;
+  --zen-status-info: #0369A1;
+  --zen-status-purple: #5B21B6;
   --zen-border: rgba(17, 40, 31, 0.26);
   --zen-card: #F7F5EE;
   --zen-card-hover: #FFFFFF;
@@ -322,6 +356,14 @@ html[data-universe="broken-grid"] {
     font-size: inherit !important;
     line-height: inherit !important;
     white-space: pre !important;
+  }
+
+  .markdown-body .katex-display,
+  .mcq-card .katex-display {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0.25rem;
   }
 
   * {
@@ -446,6 +488,9 @@ html[data-universe="broken-grid"] .universe-card:hover {
 }
 
 @media (min-width: 1024px) {
+  html[data-universe="broken-grid"] .universe-bento-grid {
+    padding-inline: 0.5rem;
+  }
   html[data-universe="broken-grid"] .universe-bento-grid > div:nth-child(2n) {
     transform: translateY(28px) translateX(-6px);
   }
@@ -631,11 +676,11 @@ html[data-universe="broken-grid"] .universe-card:hover {
   box-sizing: border-box !important;
 }
 
-/* --- DUAL EXPORT ENGINE (@media print) --- */
+/* --- OFFLINE PRINT & SAVE-TO-PDF CHEATSHEET ENGINE (@media print) --- */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 14mm 16mm;
+    margin: 14mm 15mm;
   }
 
   * {
@@ -643,7 +688,38 @@ html[data-universe="broken-grid"] .universe-card:hover {
     print-color-adjust: exact !important;
   }
 
-  /* Ink-Saver Academic Paper Override when selected in ExportMenu */
+  /* Hide fixed/sticky navigation, Vault Explorer, right Outline rail, modals, banners, canvases & playback chrome */
+  body > header,
+  header.sticky,
+  header.fixed,
+  nav,
+  aside,
+  canvas,
+  [role="dialog"],
+  [aria-modal="true"],
+  .screen-vignette,
+  .simulator-controls,
+  [data-simulator-controls] {
+    display: none !important;
+  }
+
+  /* Expand reading column to full printable sheet width */
+  html,
+  body,
+  main {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  /* Default high-contrast dark-on-white typography for offline PDF cheatsheets across all 5 universes
+     (unless user explicitly selects Theme-Styled PDF via ExportMenu: data-print-mode="theme") */
+  html:not([data-print-mode="theme"]),
+  html:not([data-print-mode="theme"]) body,
   html[data-print-mode="paper"],
   html[data-print-mode="paper"] body {
     --zen-void: #FFFFFF !important;
@@ -653,10 +729,18 @@ html[data-universe="broken-grid"] .universe-card:hover {
     --zen-slate-deep: #E2E8F0 !important;
     --zen-slate-mid: #CBD5E1 !important;
     --zen-slate-edge: #94A3B8 !important;
-    --zen-frost: #1E293B !important;
+    --zen-frost: #111827 !important;
     --zen-snow: #09090B !important;
     --zen-ink-muted: #475569 !important;
     --zen-cyan: #0F172A !important;
+    --zen-emerald: #065F46 !important;
+    --zen-amber: #92400E !important;
+    --zen-hanko: #991B1B !important;
+    --zen-status-ok: #065F46 !important;
+    --zen-status-warn: #92400E !important;
+    --zen-status-err: #991B1B !important;
+    --zen-status-info: #075985 !important;
+    --zen-status-purple: #5B21B6 !important;
     --zen-border: #CBD5E1 !important;
     --zen-card: #FFFFFF !important;
     --zen-card-hover: #F8FAFC !important;
@@ -664,7 +748,182 @@ html[data-universe="broken-grid"] .universe-card:hover {
     --bg-card: #FFFFFF !important;
     background: #FFFFFF !important;
     background-color: #FFFFFF !important;
+    background-image: none !important;
     color: #09090B !important;
+    font-size: 10.5pt !important;
+    line-height: 1.5 !important;
+  }
+
+  /* Neutralize heavy shadows, blurs, transforms & universe bento offsets on printed paper */
+  html:not([data-print-mode="theme"]) *,
+  html[data-print-mode="paper"] * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html:not([data-print-mode="theme"]) .universe-card,
+  html[data-print-mode="paper"] .universe-card {
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  /* Crisp dark-on-white headings & body copy */
+  html:not([data-print-mode="theme"]) h1,
+  html:not([data-print-mode="theme"]) h2,
+  html:not([data-print-mode="theme"]) h3,
+  html:not([data-print-mode="theme"]) h4,
+  html[data-print-mode="paper"] h1,
+  html[data-print-mode="paper"] h2,
+  html[data-print-mode="paper"] h3,
+  html[data-print-mode="paper"] h4 {
+    color: #09090B !important;
+    border-color: #CBD5E1 !important;
+  }
+
+  html:not([data-print-mode="theme"]) a,
+  html[data-print-mode="paper"] a {
+    color: #0F172A !important;
+    text-decoration-color: #64748B !important;
+  }
+
+  /* Crisp GFM table borders & multi-page header repetition */
+  .engram-table-wrap {
+    overflow: visible !important;
+    border: none !important;
+    background: transparent !important;
+    margin: 0.75rem 0 !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 9pt !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  html:not([data-print-mode="theme"]) thead,
+  html[data-print-mode="paper"] thead {
+    background-color: #F1F5F9 !important;
+  }
+
+  html:not([data-print-mode="theme"]) th,
+  html:not([data-print-mode="theme"]) td,
+  html[data-print-mode="paper"] th,
+  html[data-print-mode="paper"] td {
+    border: 1px solid #94A3B8 !important;
+    padding: 5px 8px !important;
+    color: #0F172A !important;
+    background-color: transparent !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+
+  html:not([data-print-mode="theme"]) tr:nth-child(even) td,
+  html[data-print-mode="paper"] tr:nth-child(even) td {
+    background-color: #F8FAFC !important;
+  }
+
+  /* Crisp callouts & code blocks for offline cheatsheets */
+  html:not([data-print-mode="theme"]) .engram-callout,
+  html:not([data-print-mode="theme"]) blockquote,
+  html[data-print-mode="paper"] .engram-callout,
+  html[data-print-mode="paper"] blockquote {
+    background: #F8FAFC !important;
+    border: 1px solid #CBD5E1 !important;
+    border-left: 3px solid #0F172A !important;
+    color: #0F172A !important;
+  }
+
+  html:not([data-print-mode="theme"]) .engram-code-block,
+  html[data-print-mode="paper"] .engram-code-block {
+    background: #F8FAFC !important;
+    border: 1px solid #CBD5E1 !important;
+  }
+
+  html:not([data-print-mode="theme"]) pre,
+  html[data-print-mode="paper"] pre {
+    background: #F8FAFC !important;
+    color: #0F172A !important;
+    padding: 10px 12px !important;
+    font-size: 8.5pt !important;
+    line-height: 1.45 !important;
+  }
+
+  html:not([data-print-mode="theme"]) code,
+  html[data-print-mode="paper"] code {
+    color: #0F172A !important;
+    background: #F1F5F9 !important;
+    border-color: #CBD5E1 !important;
+  }
+
+  /* Keep KaTeX equations sharp, unclipped, and unsplit across page breaks */
+  .katex,
+  .katex-display {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    overflow: visible !important;
+  }
+
+  html:not([data-print-mode="theme"]) .katex,
+  html:not([data-print-mode="theme"]) .katex *,
+  html[data-print-mode="paper"] .katex,
+  html[data-print-mode="paper"] .katex * {
+    color: #09090B !important;
+    border-color: #09090B !important;
+  }
+
+  /* Reset interactive Mermaid zoom & preserve crisp SVG ink contrast */
+  .mermaid-svg-container {
+    transform: none !important;
+    overflow: visible !important;
+  }
+
+  .mermaid-svg-container svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  html:not([data-print-mode="theme"]) .mermaid-svg-container text,
+  html:not([data-print-mode="theme"]) .mermaid-svg-container .node .label,
+  html:not([data-print-mode="theme"]) .mermaid-svg-container .node span,
+  html:not([data-print-mode="theme"]) .mermaid-svg-container .node p,
+  html:not([data-print-mode="theme"]) .mermaid-svg-container .node div,
+  html:not([data-print-mode="theme"]) .mermaid-svg-container .edgeLabel,
+  html:not([data-print-mode="theme"]) .mermaid-svg-container .edgeLabel span,
+  html[data-print-mode="paper"] .mermaid-svg-container text,
+  html[data-print-mode="paper"] .mermaid-svg-container .node .label,
+  html[data-print-mode="paper"] .mermaid-svg-container .node span,
+  html[data-print-mode="paper"] .mermaid-svg-container .node p,
+  html[data-print-mode="paper"] .mermaid-svg-container .node div,
+  html[data-print-mode="paper"] .mermaid-svg-container .edgeLabel,
+  html[data-print-mode="paper"] .mermaid-svg-container .edgeLabel span {
+    color: #0F172A !important;
+    fill: #0F172A !important;
+  }
+
+  html:not([data-print-mode="theme"]) .mermaid-svg-container .node rect,
+  html:not([data-print-mode="theme"]) .mermaid-svg-container .node circle,
+  html:not([data-print-mode="theme"]) .mermaid-svg-container .node polygon,
+  html[data-print-mode="paper"] .mermaid-svg-container .node rect,
+  html[data-print-mode="paper"] .mermaid-svg-container .node circle,
+  html[data-print-mode="paper"] .mermaid-svg-container .node polygon {
+    fill: #F8FAFC !important;
+    stroke: #334155 !important;
+  }
+
+  html:not([data-print-mode="theme"]) .mermaid-svg-container .flowchart-link,
+  html:not([data-print-mode="theme"]) .mermaid-svg-container .marker,
+  html[data-print-mode="paper"] .mermaid-svg-container .flowchart-link,
+  html[data-print-mode="paper"] .mermaid-svg-container .marker {
+    stroke: #334155 !important;
+    fill: #334155 !important;
   }
 
   /* Hide MCQ explanation blocks when user checks "Hide MCQ Explanations" */
@@ -672,10 +931,13 @@ html[data-universe="broken-grid"] .universe-card:hover {
     display: none !important;
   }
 
-  /* Prevent awkward page slicing across diagrams, code blocks, tables, and MCQ cards */
+  /* Clean page-break avoidance across callouts, tables, code blocks, Mermaid SVGs, equations & cards */
+  .engram-callout,
+  .engram-code-block,
   pre,
   blockquote,
   table,
+  tr,
   figure,
   .mermaid-svg-container,
   .mcq-card,
@@ -687,14 +949,22 @@ html[data-universe="broken-grid"] .universe-card:hover {
   h1, h2, h3, h4 {
     break-after: avoid;
     page-break-after: avoid;
+    orphans: 3;
+    widows: 3;
   }
 
-  /* Ensure scrollable code blocks and tables wrap cleanly in PDF */
+  p, li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* Ensure scrollable code blocks and long commands wrap cleanly in PDF */
   pre,
   pre code {
     white-space: pre-wrap !important;
     word-break: break-word !important;
     overflow-x: visible !important;
+    min-width: 0 !important;
   }
 }
 
