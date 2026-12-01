@@ -437,12 +437,16 @@ export function parseMCQSection(
         .filter(Boolean);
       if (acceptedAnswers.length === 0) continue;
 
+      const displayAnswers = acceptedAnswers.map((ans) =>
+        ans.startsWith("=") ? `${ans.slice(1).trim()} (case-sensitive)` : ans
+      );
+
       mcqItems.push({
         id: qBlock.id,
         type: "input",
         question: rawBody,
         options: [],
-        answerKey: `[${acceptedAnswers.join("; ")}]`,
+        answerKey: `[${displayAnswers.join("; ")}]`,
         acceptedAnswers,
         explanation,
       });
@@ -548,19 +552,36 @@ function splitNumberAndUnit(raw: string): { num: number; unit: string } | null {
   return { num, unit: m[2].trim().replace(/\s+/g, " ").toLowerCase() };
 }
 
-/** Checks if a user's `[INPUT]` or single-blank answer matches any accepted value (exact or ±0.01 numeric tolerance). */
+/**
+ * Checks if a user's `[INPUT]` or single-blank answer matches any accepted value.
+ * Supports:
+ * - Case-sensitive exact tokens prefixed with `=` (e.g. `=A`, `=ENGRAM{...}`)
+ * - Case-insensitive text matches
+ * - Exact or ±0.01 numeric / fraction / number+unit tolerance
+ */
 export function gradeInputAnswer(
   userInput: string,
   acceptedAnswers: string[]
 ): boolean {
-  const normalizedUser = userInput.trim().replace(/\s+/g, " ").toLowerCase();
-  if (!normalizedUser || acceptedAnswers.length === 0) return false;
+  const exactUser = userInput.trim().replace(/\s+/g, " ");
+  const normalizedUser = exactUser.toLowerCase();
+  if (!exactUser || acceptedAnswers.length === 0) return false;
 
   const userScalar = parseNumericScalar(normalizedUser);
   const userNumUnit = userScalar === null ? splitNumberAndUnit(normalizedUser) : null;
 
   for (const accepted of acceptedAnswers) {
-    const normalizedAcc = accepted.trim().replace(/\s+/g, " ").toLowerCase();
+    const trimmedAcc = accepted.trim();
+    if (!trimmedAcc) continue;
+
+    // Prefix `=` enforces strict case-sensitive exact comparison (e.g. shifted ASCII / flags / Base64)
+    if (trimmedAcc.startsWith("=")) {
+      const exactTarget = trimmedAcc.slice(1).trim().replace(/\s+/g, " ");
+      if (exactTarget && exactUser === exactTarget) return true;
+      continue;
+    }
+
+    const normalizedAcc = trimmedAcc.replace(/\s+/g, " ").toLowerCase();
     if (!normalizedAcc) continue;
 
     if (normalizedUser === normalizedAcc) return true;
