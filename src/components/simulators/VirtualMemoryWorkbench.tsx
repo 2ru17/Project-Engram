@@ -207,7 +207,7 @@ export function VirtualMemoryWorkbench() {
           <span className="text-[10px] font-mono text-[var(--zen-ink-muted)] uppercase block">
             Page Faults (Misses)
           </span>
-          <span className="text-lg font-mono font-bold text-red-700 dark:text-red-400">
+          <span className="text-lg font-mono font-bold text-red-700 dark:text-[var(--zen-status-err)]">
             {faults} Faults
           </span>
         </div>
@@ -223,7 +223,7 @@ export function VirtualMemoryWorkbench() {
           <span className="text-[10px] font-mono text-[var(--zen-ink-muted)] uppercase block">
             Hit Rate
           </span>
-          <span className="text-lg font-mono font-bold text-emerald-700 dark:text-emerald-400">
+          <span className="text-lg font-mono font-bold text-emerald-700 dark:text-[var(--zen-status-ok)]">
             {hitRate}%
           </span>
         </div>
@@ -270,11 +270,11 @@ export function VirtualMemoryWorkbench() {
               {steps.map((st, sIdx) => (
                 <td key={sIdx} className="p-2">
                   {st.isFault ? (
-                    <span className="text-red-700 dark:text-red-400 px-1 py-0.5 rounded bg-red-500/15 border border-red-500/30">
+                    <span className="text-red-700 dark:text-[var(--zen-status-err)] px-1 py-0.5 rounded bg-red-500/15 border border-red-500/30">
                       M
                     </span>
                   ) : (
-                    <span className="text-emerald-700 dark:text-emerald-400 px-1 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30">
+                    <span className="text-emerald-700 dark:text-[var(--zen-status-ok)] px-1 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30">
                       H
                     </span>
                   )}

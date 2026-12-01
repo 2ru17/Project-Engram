@@ -141,16 +141,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const validTheme: Theme = savedTheme === "light" ? "light" : "dark";
     const validPerf: PerfMode = savedPerf === "lite" ? "lite" : "full";
 
-    setCyberZenTheme(validTheme);
-    setUniverseState(validUniverse);
-    setPerf(validPerf);
     applyDomAttributes(validUniverse, validTheme);
     root.setAttribute("data-perf", validPerf);
+    const timerId = window.setTimeout(() => {
+      setCyberZenTheme(validTheme);
+      setUniverseState(validUniverse);
+      setPerf(validPerf);
+    }, 0);
+    return () => window.clearTimeout(timerId);
   }, []);
+
+  const isCoolingDown = cooldownMs > 0;
 
   // Cooldown ticker
   useEffect(() => {
-    if (cooldownMs <= 0) return;
+    if (!isCoolingDown) return;
     const interval = setInterval(() => {
       const remaining = Math.max(0, cooldownUntilRef.current - Date.now());
       setCooldownMs(remaining);
@@ -159,7 +164,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       }
     }, 50);
     return () => clearInterval(interval);
-  }, [cooldownMs > 0]);
+  }, [isCoolingDown]);
 
   useEffect(() => {
     return () => {
@@ -199,7 +204,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // Full 1.15s Black Hole Singularity Warp Jump
+      // Full 1.15s Universe Warp Jump
       setTargetUniverse(next);
       setIsTransitioning(true);
 

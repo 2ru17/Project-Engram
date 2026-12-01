@@ -36,7 +36,7 @@ export default function ContributeHelpModal({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -178,7 +178,7 @@ export default function ContributeHelpModal({
 
                   <div className="p-5 rounded-xl border border-amber-500/35 bg-amber-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
-                      <span className="text-[10px] font-mono uppercase tracking-widest text-amber-400 font-semibold block">
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--zen-status-warn)] font-semibold block">
                         SUPPORT THE ARCHIVE
                       </span>
                       <h4 className="text-sm font-semibold text-[var(--zen-snow)]">
@@ -192,7 +192,7 @@ export default function ContributeHelpModal({
                       href={BMC_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-amber-400/60 bg-amber-500/15 hover:bg-amber-400 text-amber-300 hover:text-[#0A0A0A] font-mono text-xs font-semibold tracking-wider transition-all"
+                      className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-amber-400/60 bg-amber-500/15 hover:bg-amber-400 text-[var(--zen-status-warn)] hover:text-[#0A0A0A] font-mono text-xs font-semibold tracking-wider transition-all"
                     >
                       <svg
                         className="w-3.5 h-3.5"
@@ -283,17 +283,17 @@ export default function ContributeHelpModal({
                     className="p-4 rounded-xl border border-[var(--zen-border)] hover:border-rose-400 bg-[var(--zen-card)] flex flex-col justify-between gap-4 transition-colors group"
                   >
                     <div className="space-y-1.5">
-                      <span className="text-[10px] font-mono uppercase tracking-widest text-rose-400 font-semibold block">
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--zen-status-err)] font-semibold block">
                         BUG REPORT
                       </span>
-                      <h3 className="text-sm font-semibold text-[var(--zen-snow)] group-hover:text-rose-300">
+                      <h3 className="text-sm font-semibold text-[var(--zen-snow)] group-hover:text-[var(--zen-status-err)]">
                         UI or Simulator Defect
                       </h3>
                       <p className="text-xs text-[var(--zen-ink-muted)] leading-relaxed">
                         Report broken KaTeX equations, rendering glitches, or incorrect simulator state calculations.
                       </p>
                     </div>
-                    <span className="text-xs font-mono text-rose-400">
+                    <span className="text-xs font-mono text-[var(--zen-status-err)]">
                       OPEN BUG ISSUE ↗
                     </span>
                   </a>
@@ -305,17 +305,17 @@ export default function ContributeHelpModal({
                     className="p-4 rounded-xl border border-[var(--zen-border)] hover:border-amber-400 bg-[var(--zen-card)] flex flex-col justify-between gap-4 transition-colors group"
                   >
                     <div className="space-y-1.5">
-                      <span className="text-[10px] font-mono uppercase tracking-widest text-amber-400 font-semibold block">
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--zen-status-warn)] font-semibold block">
                         NOTE ERRATA
                       </span>
-                      <h3 className="text-sm font-semibold text-[var(--zen-snow)] group-hover:text-amber-300">
+                      <h3 className="text-sm font-semibold text-[var(--zen-snow)] group-hover:text-[var(--zen-status-warn)]">
                         Typo or Formula Correction
                       </h3>
                       <p className="text-xs text-[var(--zen-ink-muted)] leading-relaxed">
                         Flag a mathematical sign error, outdated protocol reference, or typo in a course monograph.
                       </p>
                     </div>
-                    <span className="text-xs font-mono text-amber-400">
+                    <span className="text-xs font-mono text-[var(--zen-status-warn)]">
                       SUBMIT ERRATA ↗
                     </span>
                   </a>

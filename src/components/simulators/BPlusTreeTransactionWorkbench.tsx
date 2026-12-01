@@ -385,7 +385,7 @@ export function BPlusTreeTransactionWorkbench() {
               className={`px-2 py-0.5 rounded border text-[10px] ${
                 idx < clampedStep
                   ? "border-[var(--zen-cyan)] bg-[var(--zen-cyan)]/15 text-[var(--zen-snow)] font-bold"
-                  : "border-[var(--zen-border)] text-[var(--zen-ink-dim)]"
+                  : "border-[var(--zen-border)] text-[var(--zen-ink-muted)]"
               }`}
             >
               {k}
@@ -395,7 +395,7 @@ export function BPlusTreeTransactionWorkbench() {
         <div className="text-[10px] text-[var(--zen-ink-muted)] uppercase pt-2">
           LINKED LEAF SCAN ORDER
         </div>
-        <div className="p-2 rounded border border-[var(--zen-border)] bg-[var(--zen-midnight)]/60 text-[10px] text-emerald-300">
+        <div className="p-2 rounded border border-[var(--zen-border)] bg-[var(--zen-midnight)]/60 text-[10px] text-[var(--zen-status-ok)]">
           {btree.leafChains.map((keys) => `[${keys.join(",")}]`).join(" -> ")}
         </div>
       </div>
@@ -415,7 +415,7 @@ export function BPlusTreeTransactionWorkbench() {
             <div className="font-bold">
               [{t.actor}] {t.sql}
             </div>
-            {t.anomaly && <div className="text-amber-300">{t.anomaly}</div>}
+            {t.anomaly && <div className="text-[var(--zen-status-warn)]">{t.anomaly}</div>}
           </div>
         ))}
       </div>
@@ -550,7 +550,7 @@ export function BPlusTreeTransactionWorkbench() {
                       key={node.id}
                       className={`px-3 py-2 rounded-lg border font-mono text-xs flex items-center gap-2 ${
                         node.isLeaf
-                          ? "border-emerald-400/60 bg-emerald-500/10 text-emerald-200"
+                          ? "border-emerald-400/60 bg-emerald-500/10 text-[var(--zen-status-ok)]"
                           : "border-[var(--zen-cyan)]/60 bg-[var(--zen-cyan)]/10 text-[var(--zen-snow)] font-bold"
                       }`}
                     >
@@ -619,11 +619,11 @@ export function BPlusTreeTransactionWorkbench() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="p-2.5 rounded border border-[var(--zen-border)] bg-[var(--zen-midnight)]">
                 <div className="text-[9px] text-[var(--zen-ink-muted)]">DISK COMMITTED</div>
-                <div className="text-base font-bold text-emerald-300">${currentTx.committedBalance}</div>
+                <div className="text-base font-bold text-[var(--zen-status-ok)]">${currentTx.committedBalance}</div>
               </div>
               <div className="p-2.5 rounded border border-[var(--zen-border)] bg-[var(--zen-midnight)]">
                 <div className="text-[9px] text-[var(--zen-ink-muted)]">DIRTY BUFFER</div>
-                <div className="text-base font-bold text-amber-300">${currentTx.uncommittedBalance}</div>
+                <div className="text-base font-bold text-[var(--zen-status-warn)]">${currentTx.uncommittedBalance}</div>
               </div>
               <div className="p-2.5 rounded border border-[var(--zen-border)] bg-[var(--zen-midnight)]">
                 <div className="text-[9px] text-[var(--zen-ink-muted)]">T1 VIEW</div>
@@ -639,7 +639,7 @@ export function BPlusTreeTransactionWorkbench() {
               </div>
             </div>
             {currentTx.anomaly && (
-              <div className="p-2.5 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200">
+              <div className="p-2.5 rounded border border-amber-400/50 bg-amber-500/15 text-[var(--zen-status-warn)]">
                 {currentTx.anomaly}
               </div>
             )}

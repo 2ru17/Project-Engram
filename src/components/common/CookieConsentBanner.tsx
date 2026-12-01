@@ -63,6 +63,10 @@ export function CookieConsentBanner() {
     if (!visible) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // Yield Escape to any open modal/dialog above the banner
+        if (document.querySelector('[role="dialog"], [aria-modal="true"]')) {
+          return;
+        }
         persistChoice("essential");
       }
     };
@@ -75,7 +79,7 @@ export function CookieConsentBanner() {
   return (
     <aside
       aria-label="Cookie and local storage consent notice"
-      className="fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-md z-50 p-4 sm:p-5 rounded-xl border border-[var(--zen-border)] bg-[var(--zen-card)]/95 backdrop-blur-md universe-card shadow-[0_10px_30px_rgba(0,0,0,0.6)] text-[var(--zen-frost)] print:hidden"
+      className="fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-md z-[35] p-4 sm:p-5 rounded-xl border border-[var(--zen-border)] bg-[var(--zen-card)]/95 backdrop-blur-md universe-card shadow-[0_10px_30px_rgba(0,0,0,0.6)] text-[var(--zen-frost)] print:hidden"
     >
       <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[var(--zen-border)]/60">
         <div className="flex items-center gap-2">

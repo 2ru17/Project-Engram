@@ -380,14 +380,14 @@ export function PipelineHazardWorkbench() {
         <div className="text-[10px] text-[var(--zen-ink-muted)] uppercase mb-1.5">
           STAGE LATCH OCCUPANCY @ CC {cycle}
         </div>
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1">
           {stageOccupants.map(({ stageName, holder }) => (
             <div
               key={stageName}
               className={`p-1.5 rounded border text-center ${
                 holder
                   ? "border-[var(--zen-cyan)]/50 bg-[var(--zen-cyan)]/10 text-[var(--zen-snow)]"
-                  : "border-[var(--zen-border)] bg-[var(--zen-midnight)]/40 text-[var(--zen-ink-dim)]"
+                  : "border-[var(--zen-border)] bg-[var(--zen-midnight)]/40 text-[var(--zen-ink-muted)]"
               }`}
             >
               <div className="text-[9px] text-[var(--zen-cyan)] font-bold">{stageName}</div>
@@ -421,7 +421,7 @@ export function PipelineHazardWorkbench() {
           HAZARD & BYPASS ANALYSIS
         </div>
         {sim.hazards.length === 0 ? (
-          <div className="p-2 rounded border border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-300">
+          <div className="p-2 rounded border border-emerald-500/30 bg-emerald-500/10 text-[10px] text-[var(--zen-status-ok)]">
             Zero data/control dependencies detected. Full ILP throughput.
           </div>
         ) : (
@@ -432,10 +432,10 @@ export function PipelineHazardWorkbench() {
                 className="p-1.5 rounded border border-[var(--zen-border)] bg-[var(--zen-card)] text-[10px] space-y-0.5"
               >
                 <div className="flex justify-between font-bold">
-                  <span className="text-amber-300">
+                  <span className="text-[var(--zen-status-warn)]">
                     {h.type}: {h.fromId} -&gt; {h.toId} ({h.reg})
                   </span>
-                  <span className={h.stalls > 0 ? "text-rose-400" : "text-emerald-400"}>
+                  <span className={h.stalls > 0 ? "text-[var(--zen-status-err)]" : "text-[var(--zen-status-ok)]"}>
                     {h.stalls > 0 ? `+${h.stalls} Stall` : "0 Stall"}
                   </span>
                 </div>
@@ -552,29 +552,29 @@ export function PipelineHazardWorkbench() {
                       }`}
                     >
                       {stage === "STALL" ? (
-                        <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                        <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-[var(--zen-status-err)] border border-rose-500/40">
                           BUB
                         </span>
                       ) : stage === "FLUSH" ? (
-                        <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-600/25 text-red-300 border border-red-500/50">
+                        <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-600/25 text-[var(--zen-status-err)] border border-red-500/50">
                           FLS
                         </span>
                       ) : stage === "DONE" || stage === "VOID" ? (
-                        <span className="text-[10px] text-[var(--zen-ink-dim)]">
+                        <span className="text-[10px] text-[var(--zen-ink-muted)]">
                           {stage === "VOID" ? "x" : "OK"}
                         </span>
                       ) : stage !== "-" ? (
                         <span
                           className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${
                             stage === "IF"
-                              ? "bg-blue-500/20 text-blue-300 border-blue-500/40"
+                              ? "bg-blue-500/20 text-[var(--zen-status-info)] border-blue-500/40"
                               : stage === "ID"
-                              ? "bg-purple-500/20 text-purple-300 border-purple-500/40"
+                              ? "bg-purple-500/20 text-[var(--zen-status-purple)] border-purple-500/40"
                               : stage === "EX"
-                              ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                              ? "bg-amber-500/20 text-[var(--zen-status-warn)] border-amber-500/40"
                               : stage === "MEM"
-                              ? "bg-pink-500/20 text-pink-300 border-pink-500/40"
-                              : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                              ? "bg-pink-500/20 text-[var(--zen-status-err)] border-pink-500/40"
+                              : "bg-emerald-500/20 text-[var(--zen-status-ok)] border-emerald-500/40"
                           }`}
                         >
                           {stage}
@@ -597,7 +597,7 @@ export function PipelineHazardWorkbench() {
           <span>[EX] ALU</span>
           <span>[MEM] D-Cache</span>
           <span>[WB] Writeback</span>
-          <span className="text-rose-300">[BUB] Stall Bubble</span>
+          <span className="text-[var(--zen-status-err)]">[BUB] Stall Bubble</span>
         </div>
         <span className="text-[var(--zen-cyan)]">{preset.note}</span>
       </div>

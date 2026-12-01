@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { TOTAL_COURSE_COUNT, TOTAL_MONOGRAPH_COUNT } from "@/lib/course-registry";
 import { TOTAL_SIMULATOR_COUNT } from "@/lib/simulator-registry";
+import ProgressJsonControls from "@/components/ProgressJsonControls";
 
 interface FeatureGuideModalProps {
   isOpen: boolean;
@@ -41,7 +42,7 @@ export default function FeatureGuideModal({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -134,10 +135,10 @@ export default function FeatureGuideModal({
                         01 // DUAL NAVIGATION MODES
                       </span>
                       <h3 className="text-sm font-semibold text-[var(--zen-snow)]">
-                        Knowledge Graph &amp; Curricular Directory
+                        Engram Graph &amp; Curricular Archive
                       </h3>
                       <p className="text-xs text-[var(--zen-ink-muted)] leading-relaxed">
-                        Switch seamlessly between the interactive force-directed topology (<code className="text-[var(--zen-cyan)]">/notes?view=graph</code>) and the hierarchical module directory (<code className="text-[var(--zen-cyan)]">/notes?view=directory</code>) covering {TOTAL_COURSE_COUNT} courses and {TOTAL_MONOGRAPH_COUNT} monographs.
+                        Switch seamlessly between the interactive force-directed Knowledge Graph (<code className="text-[var(--zen-cyan)]">/notes?view=graph</code>) and the hierarchical directory (<code className="text-[var(--zen-cyan)]">/notes?view=directory</code>) covering {TOTAL_COURSE_COUNT} courses, {TOTAL_MONOGRAPH_COUNT} monographs, and non-year Special Strands like CTF.
                       </p>
                     </div>
 
@@ -167,15 +168,28 @@ export default function FeatureGuideModal({
 
                     <div className="p-4 rounded-xl border border-[var(--zen-border)] bg-[var(--zen-card)] space-y-2">
                       <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--zen-cyan)] font-semibold">
-                        04 // STATELESS EG2 SYNC
+                        04 // STATELESS EG2 SYNC &amp; JSON BACKUP
                       </span>
                       <h3 className="text-sm font-semibold text-[var(--zen-snow)]">
                         Zero-Account Progress Portability
                       </h3>
                       <p className="text-xs text-[var(--zen-ink-muted)] leading-relaxed">
-                        Mark monographs complete as you study, choose a study tier (Full, Core, or Cram), and export a CRC16-verified <code className="text-[var(--zen-cyan)]">EG2-...</code> snapshot string to resume on any device.
+                        Mark monographs complete as you study, choose a study tier (Full, Core, or Cram), and export either a CRC16-verified <code className="text-[var(--zen-cyan)]">EG2-...</code> snapshot or a strict <code className="text-[var(--zen-cyan)]">.json</code> progress backup.
                       </p>
                     </div>
+                  </div>
+
+                  {/* Direct LocalStorage Backup / Restore Safeguard */}
+                  <div className="p-4 rounded-xl border border-[var(--zen-cyan)]/35 bg-[var(--zen-cyan)]/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-0.5 min-w-0">
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--zen-cyan)] font-semibold block">
+                        PROGRESS SAFEGUARD // LOCAL BACKUP
+                      </span>
+                      <p className="text-xs text-[var(--zen-frost)]">
+                        Export your <code className="text-[var(--zen-cyan)]">MARK</code> completion rings and recent study history as JSON, or import a validated backup file.
+                      </p>
+                    </div>
+                    <ProgressJsonControls compact className="shrink-0" />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -279,9 +293,14 @@ export default function FeatureGuideModal({
                     <div className="divide-y divide-[var(--zen-border)]/50 text-xs font-mono">
                       {[
                         {
+                          keys: "CMD / CTRL + K",
+                          action:
+                            "Open Global Command Palette to search notes, CTF strands, courses, and simulators (Shift + Enter focuses in Knowledge Graph).",
+                        },
+                        {
                           keys: "ESC",
                           action:
-                            "Close active utility modals, Study Plan Sync dialog, dropdown menus, or mobile drawers.",
+                            "Close active utility modals, Command Palette, Study Plan Sync dialog, dropdown menus, or mobile drawers.",
                         },
                         {
                           keys: "/",
@@ -329,7 +348,7 @@ export default function FeatureGuideModal({
                         FULL VS LITE PERFORMANCE MODE
                       </span>
                       <p className="text-xs text-[var(--zen-ink-muted)] leading-relaxed">
-                        Toggle <code className="text-[var(--zen-cyan)]">FULL</code> / <code className="text-amber-400">LITE</code> in the navbar to disable heavy ambient canvas particles and blur layers on battery-saving or low-memory systems.
+                        Toggle <code className="text-[var(--zen-cyan)]">FULL</code> / <code className="text-[var(--zen-status-warn)]">LITE</code> in the navbar to disable heavy ambient canvas particles and blur layers on battery-saving or low-memory systems.
                       </p>
                     </div>
                   </div>

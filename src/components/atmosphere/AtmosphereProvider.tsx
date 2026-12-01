@@ -15,7 +15,7 @@ export function AtmosphereProvider() {
   const { isLite, universe } = useTheme();
 
   return (
-    <>
+    <div className="print:hidden" aria-hidden="true">
       <WarpJumpOverlay />
       <InkGrainOverlay />
 
@@ -39,6 +39,6 @@ export function AtmosphereProvider() {
 
       {/* U-05 BROKEN-GRID */}
       {universe === "broken-grid" && <BrokenGridAtmosphere />}
-    </>
+    </div>
   );
 }

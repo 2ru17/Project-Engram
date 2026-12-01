@@ -464,7 +464,7 @@ function SchematicDiagram({ diagramId, ascii }: CircuitDiagramProps) {
 
         {part.workbench && (
           <Link
-            href={`/simulators?id=${part.workbench.id}`}
+            href={`/simulators?sim=${part.workbench.id}`}
             className="inline-block text-xs font-mono px-2.5 py-1 rounded border border-[var(--zen-border)] text-[var(--zen-ink-muted)] hover:text-[var(--zen-cyan)] hover:border-[var(--zen-cyan)] transition-colors"
           >
             {part.workbench.label}

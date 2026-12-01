@@ -197,14 +197,14 @@ export function DistributedConsensusWorkbench() {
               <button
                 disabled={!currentLeader}
                 onClick={crashLeader}
-                className="px-3 py-1 rounded text-xs font-mono font-bold uppercase bg-rose-500/20 border border-rose-400 text-rose-300 hover:bg-rose-500/30 transition-all disabled:opacity-40"
+                className="px-3 py-1 rounded text-xs font-mono font-bold uppercase bg-rose-500/20 border border-rose-400 text-[var(--zen-status-err)] hover:bg-rose-500/30 transition-all disabled:opacity-40"
               >
                 {currentLeader ? `CRASH LEADER (NODE ${currentLeader.id})` : "LEADER CRASHED"}
               </button>
               {candidateFollower && (
                 <button
                   onClick={() => triggerElection(candidateFollower.id)}
-                  className="px-3 py-1 rounded text-xs font-mono font-bold uppercase bg-cyan-500/20 border border-cyan-400 text-cyan-300 hover:bg-cyan-500/30 transition-all"
+                  className="px-3 py-1 rounded text-xs font-mono font-bold uppercase bg-cyan-500/20 border border-cyan-400 text-[var(--zen-status-info)] hover:bg-cyan-500/30 transition-all"
                 >
                   TIMEOUT NODE {candidateFollower.id} (ELECTION)
                 </button>
@@ -228,13 +228,13 @@ export function DistributedConsensusWorkbench() {
               let roleLabel = "FOLLOWER";
 
               if (node.role === "leader") {
-                badgeColor = "border-cyan-400 bg-cyan-500/20 text-cyan-300 shadow-[0_0_12px_rgba(0,229,255,0.2)]";
+                badgeColor = "border-cyan-400 bg-cyan-500/20 text-[var(--zen-status-info)] shadow-[0_0_12px_rgba(0,229,255,0.2)]";
                 roleLabel = "LEADER";
               } else if (node.role === "candidate") {
-                badgeColor = "border-amber-400 bg-amber-500/20 text-amber-300 animate-pulse";
+                badgeColor = "border-amber-400 bg-amber-500/20 text-[var(--zen-status-warn)] animate-pulse";
                 roleLabel = "CANDIDATE";
               } else if (node.role === "crashed") {
-                badgeColor = "border-rose-500/50 bg-rose-500/10 text-rose-400 opacity-60";
+                badgeColor = "border-rose-500/50 bg-rose-500/10 text-[var(--zen-status-err)] opacity-60";
                 roleLabel = "OFFLINE";
               }
 
@@ -268,9 +268,9 @@ export function DistributedConsensusWorkbench() {
                   <div className="text-[10px] text-[var(--zen-ink-muted)] space-y-0.5 border-t border-current/20 pt-2 mt-2">
                     <div>Voted For: {node.votedFor !== null ? `Node ${node.votedFor}` : "None"}</div>
                     {node.role === "leader" ? (
-                      <div className="text-cyan-300 font-bold">Heartbeat: Broadcasting</div>
+                      <div className="text-[var(--zen-status-info)] font-bold">Heartbeat: Broadcasting</div>
                     ) : node.role === "crashed" ? (
-                      <div className="text-rose-400">Partitioned</div>
+                      <div className="text-[var(--zen-status-err)]">Partitioned</div>
                     ) : (
                       <div>Timeout: {node.heartbeatTicksRemaining}s</div>
                     )}

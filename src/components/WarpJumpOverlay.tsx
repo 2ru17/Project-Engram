@@ -15,7 +15,7 @@ export function WarpJumpOverlay() {
       case "minimalism":
         return "#FAF8F5";
       case "broken-grid":
-        return "#0A1628";
+        return "#ECE8E1";
       case "parallax":
         return "#040810";
       default:
@@ -32,7 +32,7 @@ export function WarpJumpOverlay() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: isLite ? 0.12 : 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center overflow-hidden"
+          className="fixed inset-0 z-[130] pointer-events-none flex items-center justify-center overflow-hidden"
           aria-hidden="true"
         >
           {isLite ? (
@@ -282,6 +282,8 @@ export function WarpJumpOverlay() {
                     color:
                       activeTarget === "neo-brutalism" || activeTarget === "minimalism"
                         ? "#0A0A0A"
+                        : activeTarget === "broken-grid"
+                        ? "#11281F"
                         : "#FFFFFF",
                   }}
                 >
@@ -292,7 +294,9 @@ export function WarpJumpOverlay() {
                   style={{
                     color:
                       activeTarget === "neo-brutalism" || activeTarget === "minimalism"
-                        ? "#666666"
+                        ? "#404040"
+                        : activeTarget === "broken-grid"
+                        ? "#3D5A4C"
                         : "#94A3B8",
                   }}
                 >

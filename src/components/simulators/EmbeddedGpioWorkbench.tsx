@@ -133,8 +133,8 @@ export function EmbeddedGpioWorkbench() {
                         onClick={() => togglePinMode(pin.id)}
                         className={`text-[8px] px-1.5 py-0.5 rounded border uppercase font-bold ${
                           isOut
-                            ? "border-emerald-400 text-emerald-300 bg-emerald-500/10"
-                            : "border-cyan-400 text-cyan-300 bg-cyan-500/10"
+                            ? "border-emerald-400 text-[var(--zen-status-ok)] bg-emerald-500/10"
+                            : "border-cyan-400 text-[var(--zen-status-info)] bg-cyan-500/10"
                         }`}
                       >
                         {pin.mode}
@@ -338,7 +338,7 @@ export function EmbeddedGpioWorkbench() {
               </div>
               <div className="p-3 rounded bg-[var(--zen-card)] border border-[var(--zen-border)]">
                 <span className="text-[10px] text-[var(--zen-ink-muted)] block uppercase">BINARY WORD</span>
-                <span className="text-sm font-bold text-emerald-300">{adcBinary}</span>
+                <span className="text-sm font-bold text-[var(--zen-status-ok)]">{adcBinary}</span>
               </div>
             </div>
           </div>
