@@ -37,25 +37,12 @@ status: completed
 
 Reconnaissance transforms an ambiguous organizational entity into a granular, interconnected map of technical assets:
 
-```text
-+-----------------------------------------------------------------------------------+
-|                           ORGANIZATIONAL ATTACK SURFACE                           |
-+-----------------------------------------------------------------------------------+
-|  1. EXTERNAL DOMAIN & IP SPACE                                                    |
-|     - Apex Domains, Subdomains, Staging/Dev Environments, CDNs, Cloud Buckets     |
-|     - Autonomous System Numbers (ASNs), BGP Routes, Public CIDR Blocks            |
-+-----------------------------------------------------------------------------------+
-|  2. EXPOSED SERVICES & INFRASTRUCTURE                                            |
-|     - Web Portals, VPN Concentrators, Remote Access (SSH, RDP), Mail Servers (MX) |
-|     - Historical Certificates, DNS Records (A, AAAA, CNAME, TXT, SRV, SOA)       |
-+-----------------------------------------------------------------------------------+
-|  3. APPLICATION & TECH STACK PROFILING                                            |
-|     - Web Frameworks, Server Daemon Versions, CMS Platforms, APIs, Dependencies   |
-+-----------------------------------------------------------------------------------+
-|  4. HUMAN & ORGANIZATIONAL INTELLIGENCE                                           |
-|     - Employee Directory, Corporate Email Patterns, Breached Credentials, GitHub  |
-+-----------------------------------------------------------------------------------+
-```
+| Attack Surface Category | Enumerated Assets & Vectors |
+| :--- | :--- |
+| **1. External Domain & IP Space** | Apex domains, subdomains, staging/dev environments, CDNs, cloud buckets, Autonomous System Numbers (ASNs), BGP routes, public CIDR blocks |
+| **2. Exposed Services & Infrastructure** | Web portals, VPN concentrators, remote access (SSH, RDP), mail servers (MX), historical certificates, DNS records (`A`, `AAAA`, `CNAME`, `TXT`, `SRV`, `SOA`) |
+| **3. Application & Tech Stack Profiling** | Web frameworks, server daemon versions, CMS platforms, APIs, third-party dependencies |
+| **4. Human & Organizational Intelligence** | Employee directories, corporate email patterns, breached credentials, public GitHub repositories |
 
 ### 2. Passive vs. Active Reconnaissance Dynamics
 
@@ -70,14 +57,15 @@ Understanding the trade-offs between passive and active reconnaissance is vital 
 | **Primary Sources** | Google Dorking, WHOIS, `crt.sh`, Shodan, Wayback Machine | `dnsrecon` AXFR, `whatweb`, `sublist3r` brute-force |
 | **Risk of Scope Breach** | Low | Higher if scanning unconfirmed third-party CDNs/IPs |
 
-```text
-PASSIVE RECON FLOW:
-Tester ------> Third-Party Cache / OSINT Platform ------> Aggregated Target Info
-(Target never sees Tester's IP)
-
-ACTIVE RECON FLOW:
-Tester -------------------- Direct Network Probes --------------------> Target Systems
-(Target logs Tester's IP in Access Logs / IDS Alerts)
+```mermaid
+flowchart LR
+    subgraph PassiveRecon["Passive Recon Flow"]
+        PT["Tester"] -->|"Third-Party Query"| OSINT["Third-Party Cache / OSINT Platform"]
+        OSINT -->|"Target never sees Tester IP"| Info["Aggregated Target Info"]
+    end
+    subgraph ActiveRecon["Active Recon Flow"]
+        AT["Tester"] -->|"Direct Network Probes"| Target["Target Systems (Logs Tester IP in Access Logs / IDS)"]
+    end
 ```
 
 ## Reconnaissance Tool Suites & Command Walkthroughs

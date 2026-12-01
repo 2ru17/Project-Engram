@@ -35,12 +35,13 @@ You are not responsible for printing any output to stdout. Your function must re
 
 **Sample Input 0**
 
-```text
-      3
-    /   \
-   5     2
-  / \   /
- 1   4 6
+```mermaid
+flowchart TD
+    N3["3"] -->|L| N5["5"]
+    N3 -->|R| N2["2"]
+    N5 -->|L| N1["1"]
+    N5 -->|R| N4["4"]
+    N2 -->|L| N6["6"]
 ```
 
 **Sample Output 0**

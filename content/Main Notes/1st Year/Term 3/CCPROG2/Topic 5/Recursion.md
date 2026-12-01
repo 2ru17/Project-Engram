@@ -150,14 +150,16 @@ int fibonacci(int n) {
 
 Each recursive call creates a new **stack frame** with its own local variables. Stack frames are pushed on call and popped on return:
 
-```
-factorial(4)     ← waiting
-  factorial(3)   ← waiting
-    factorial(2) ← waiting
-      factorial(1) → returns 1
-    returns 2 * 1 = 2
-  returns 3 * 2 = 6
-returns 4 * 6 = 24
+```mermaid
+flowchart TD
+    Caller["Caller"] -->|calls| F4["factorial(4)"]
+    F4 -->|calls| F3["factorial(3)"]
+    F3 -->|calls| F2["factorial(2)"]
+    F2 -->|calls| F1["factorial(1)"]
+    F1 -.->|"returns 1"| F2
+    F2 -.->|"returns 2 * 1 = 2"| F3
+    F3 -.->|"returns 3 * 2 = 6"| F4
+    F4 -.->|"returns 4 * 6 = 24"| Caller
 ```
 
 If recursion is too deep, the stack overflows (**stack overflow**).

@@ -85,18 +85,12 @@ For each query, output one line containing a single integer which denotes the nu
 
 **Manhattan Distance** is $|x_1 - x_2| + |y_1 - y_2|$. On a city grid, movement is restricted to horizontal and vertical axes without diagonal shortcuts.
 
-```text
-   ^ y
-   |
-10 +  P1(-10,10)
-   |              dist(K,P1) = |6-(-10)| + |7-10| = 16 + 3 = 19
- 7 +        K(6,7)---P3(8,7)
-   |         dist(K,P3) = |6-8| + |7-7| = 2 + 0 = 2
- 0 +  P2(-6,0)
-   |              dist(K,P2) = |6-(-6)| + |7-0| = 12 + 7 = 19
-   +--------+---------> x
-  -10        6  8
-```
+| Point | Role | Coordinates $(x, y)$ | Manhattan Distance from $K(6, 7)$ | Distance |
+| :--- | :--- | :--- | :--- | :--- |
+| $K$ | Karen (origin) | $(6, 7)$ | $\lvert 6 - 6 \rvert + \lvert 7 - 7 \rvert = 0 + 0$ | $0$ |
+| $P_1$ | Person 1 | $(-10, 10)$ | $\lvert 6 - (-10) \rvert + \lvert 7 - 10 \rvert = 16 + 3$ | $19$ |
+| $P_2$ | Person 2 | $(-6, 0)$ | $\lvert 6 - (-6) \rvert + \lvert 7 - 0 \rvert = 12 + 7$ | $19$ |
+| $P_3$ | Person 3 | $(8, 7)$ | $\lvert 6 - 8 \rvert + \lvert 7 - 7 \rvert = 2 + 0$ | $2$ |
 
 ---
 

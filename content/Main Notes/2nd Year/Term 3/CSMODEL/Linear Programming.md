@@ -422,36 +422,26 @@ Subject to:
 
 ### Converting >= Constraint to <= for linprog
 
-```text
-a₁x₁ + a₂x₂ >= b
-        ↕ (multiply both sides by -1)
--a₁x₁ - a₂x₂ <= -b
-```
+$$a_1 x_1 + a_2 x_2 \ge b \iff -a_1 x_1 - a_2 x_2 \le -b$$
+
+- Multiply **both sides** of a $\ge$ inequality by $-1$ and reverse the inequality sign to $\le$ so it conforms to `A_ub @ x <= b_ub`.
 
 ---
 
 ### Converting Maximization to Minimization for linprog
 
-```text
-max Z = c₁x₁ + c₂x₂
-         ↕
-min(-Z) = -c₁x₁ - c₂x₂
+$$\max Z = c_1 x_1 + c_2 x_2 \iff \min (-Z) = -c_1 x_1 - c_2 x_2$$
 
-After solving: TRUE MAX = -result.fun
-```
+- Negate the objective coefficient vector `c` before calling `linprog`, then recover the true maximum via `-result.fun` after solving.
 
 ---
 
 ### Slack Variable Conversion
 
-```text
-a₁x₁ + a₂x₂ <= b
-         ↕ (add slack variable s >= 0)
-a₁x₁ + a₂x₂ + s = b
+$$a_1 x_1 + a_2 x_2 \le b \iff a_1 x_1 + a_2 x_2 + s = b \quad (s \ge 0)$$
 
-s = 0  → constraint is BINDING (active, at the boundary)
-s > 0  → constraint is NON-BINDING (unused capacity)
-```
+- **$s = 0$:** The constraint is **BINDING** (active at the boundary; full capacity consumed).
+- **$s > 0$:** The constraint is **NON-BINDING** (unused capacity remains).
 
 ---
 
@@ -570,52 +560,46 @@ Maximize Z = 2500X + 6000Y. Corner points: (0,0), (100,0), (60,20), (0,40). What
 
 ## Summary Cheat Sheet
 
-```text
-LP FORMULATION
-──────────────
-1. Decision variables: what you control (X, Y, ...)
-2. Objective: max/min Z = c₁X + c₂Y + ...
-3. Constraints: a₁X + a₂Y ≤ b  (resource limits)
-4. Non-negativity: X ≥ 0, Y ≥ 0
+#### LP Formulation
+1. **Decision variables:** Quantities you control ($X, Y, \dots$).
+2. **Objective function:** $\max / \min Z = c_1 X + c_2 Y + \dots$
+3. **Constraints:** Resource limits expressed as $a_1 X + a_2 Y \le b$.
+4. **Non-negativity:** $X \ge 0, Y \ge 0$.
 
-GRAPHICAL METHOD (2 variables only)
-─────────────────────────────────────
-1. Plot each constraint as equality line (find x- and y-intercepts)
-2. Shade the feasible side of each constraint
-3. Find corner points (solve pairs of lines simultaneously)
-4. Evaluate Z at each corner → pick max or min
+#### Graphical Method (2 Variables Only)
+1. Plot each constraint as an equality line by finding $x$- and $y$-intercepts.
+2. Shade the feasible side of each constraint.
+3. Find corner points by solving pairs of boundary lines simultaneously.
+4. Evaluate $Z$ at each corner point and choose the maximum or minimum value.
 
-CORNER POINT EXAMPLE
-──────────────────────
-Line 1: X + 2Y = 100
-Line 2: X + 3Y = 120
-→ Subtract: Y = 20
-→ Substitute: X = 60
-→ Corner point: (60, 20)
+#### Corner Point Example
+- Line 1: $X + 2Y = 100$
+- Line 2: $X + 3Y = 120$
+- Subtract Line 1 from Line 2: $Y = 20$
+- Substitute back into Line 1: $X = 60$
+- Corner point: $(60, 20)$
 
-SCIPY LINPROG QUICK REFERENCE
-──────────────────────────────
-linprog(c, A_ub, b_ub, A_eq, b_eq, bounds)
+#### SciPy `linprog` Quick Reference
 
-• ALWAYS MINIMIZES
-• To maximize:  negate c  AND  negate result.fun
-• >= constraint: multiply both sides by -1 to get <=
-• result.x      → optimal variable values
-• result.fun    → optimal objective (negate if max)
-• result.slack  → leftover for each <= constraint
-• bounds default: (0, None) per variable = non-negativity
+Signature: `linprog(c, A_ub, b_ub, A_eq, b_eq, bounds)`
 
-BINDING vs NON-BINDING
-────────────────────────
-slack = 0  → BINDING (active, limiting, shadow price != 0)
-slack > 0  → NON-BINDING (unused capacity, shadow price = 0)
+| Component / Rule | Behavior & Usage |
+| :--- | :--- |
+| **Optimization Direction** | Always minimizes; to maximize, negate `c` and negate `result.fun` |
+| **Inequality Constraints (`>=`)** | Multiply both sides by $-1$ to convert into `<=` form for `A_ub` and `b_ub` |
+| **`result.x`** | Optimal decision variable values |
+| **`result.fun`** | Optimal objective value (negate when solving a maximization problem) |
+| **`result.slack`** | Unused capacity (leftover) for each `<=` constraint |
+| **`bounds` Default** | `(0, None)` per variable (enforces non-negativity $x_i \ge 0$) |
 
-SHADOW PRICE
-────────────
-Shadow price of constraint i = change in optimal Z
-when RHS of constraint i increases by 1 unit.
-Only non-zero for BINDING constraints.
-```
+#### Binding vs. Non-Binding & Shadow Price
+
+| Slack Condition | Constraint Status | Shadow Price | Interpretation |
+| :--- | :--- | :--- | :--- |
+| $s = 0$ (`result.slack[i] == 0`) | **Binding** | Non-zero ($\ne 0$) | Active, limiting constraint; full resource capacity is consumed |
+| $s > 0$ (`result.slack[i] > 0`) | **Non-Binding** | Zero ($= 0$) | Unused capacity remains; relaxing the limit does not improve $Z$ |
+
+- **Shadow Price:** The change in optimal $Z$ when the RHS of constraint $i$ increases by $1$ unit (only non-zero for **binding** constraints).
 
 ---
 

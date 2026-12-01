@@ -31,16 +31,13 @@ Print the tree's preorder traversal as a single line of space-separated values.
 
 **Sample Input 0**
 
-```text
-     1
-      \
-       2
-        \
-         5
-        / \
-       3   6
-        \
-         4
+```mermaid
+flowchart TD
+    N1["1"] -->|R| N2["2"]
+    N2 -->|R| N5["5"]
+    N5 -->|L| N3["3"]
+    N5 -->|R| N6["6"]
+    N3 -->|R| N4["4"]
 ```
 
 **Sample Output 0**

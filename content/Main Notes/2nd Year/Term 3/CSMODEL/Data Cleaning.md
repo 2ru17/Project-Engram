@@ -28,22 +28,15 @@ Common real-world data imperfections include: **Missing Values**: Unrecorded obs
 ### Types of Missing Data (Missingness Mechanisms)
 Understanding *why* data is missing dictates the appropriate strategy for handling it. Missing data mechanisms fall into three categories:
 
-```text
-                      ┌─────────────────────────────────┐
-                      │  Missing Data Mechanisms (Rubin)│
-                      └────────────────┬────────────────┘
-                                       │
-         ┌─────────────────────────────┼─────────────────────────────┐
-         ▼                             ▼                             ▼
-┌─────────────────┐           ┌─────────────────┐           ┌─────────────────┐
-│      MCAR       │           │       MAR       │           │      MNAR       │
-│Missing Completely│           │Missing at Random│           │Missing Not at   │
-│   at Random     │           │                 │           │     Random      │
-└────────┬────────┘           └────────┬────────┘           └────────┬────────┘
-         │                             │                             │
- Probability of being        Probability depends on        Probability depends on
- missing is independent      observed data, but NOT        the unobserved missing
- of ALL data.                on missing values.            value itself.
+```mermaid
+flowchart TD
+    Root["Missing Data Mechanisms (Rubin)"]
+    Root --> MCAR["MCAR: Missing Completely at Random"]
+    Root --> MAR["MAR: Missing at Random"]
+    Root --> MNAR["MNAR: Missing Not at Random"]
+    MCAR --> MCAR_Desc["Probability of being missing is independent of ALL data"]
+    MAR --> MAR_Desc["Probability depends on observed data, NOT on missing values"]
+    MNAR --> MNAR_Desc["Probability depends on the unobserved missing value itself"]
 ```
 
 1. **MCAR (Missing Completely at Random)**
@@ -83,12 +76,13 @@ Imputation is the process of replacing missing values with substituted values.
 ### Outlier Detection Methods
 An **outlier** is an observation that lies an abnormal distance away from other values in a random sample from a population.
 
-```text
-            Q1 - 1.5*IQR                      Q1          Q3                    Q3 + 1.5*IQR
-Outliers ◄───────|─────────────────────────────|───────────|─────────────────────────────|────────► Outliers
-           Lower Fence                       25th %      75th %                        Upper Fence
-                                               └─────┬─────┘
-                                                    IQR
+```mermaid
+flowchart LR
+    OL["Lower Outliers (x < Q1 - 1.5*IQR)"] -->|"Below"| LF["Lower Fence: Q1 - 1.5*IQR"]
+    LF -->|"Non-Outlier Range"| Q1["Q1 (25th Percentile)"]
+    Q1 -->|"IQR = Q3 - Q1"| Q3["Q3 (75th Percentile)"]
+    Q3 -->|"Non-Outlier Range"| UF["Upper Fence: Q3 + 1.5*IQR"]
+    UF -->|"Above"| OU["Upper Outliers (x > Q3 + 1.5*IQR)"]
 ```
 
 #### 1. Interquartile Range (IQR) Method (Non-parametric)

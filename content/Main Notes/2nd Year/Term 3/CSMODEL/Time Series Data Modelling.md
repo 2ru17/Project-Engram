@@ -855,72 +855,58 @@ print(df['diff'].iloc[0])
 
 ## Quick Reference Cheat Sheet
 
-```text
-TIME SERIES MODELLING WORKFLOW
-══════════════════════════════════════════════════════════════════
+### Time Series Modelling Workflow
 
-1. LOAD & PREPARE
-   └─ pd.read_csv(..., parse_dates=True)
-   └─ df.set_index('date_column', inplace=True)
+```mermaid
+flowchart TD
+    S1["1. Load & Prepare: pd.read_csv(parse_dates=True) and set_index('date_column')"]
+    S2["2. Visualize: df.plot() to inspect trend, seasonality, and outliers"]
+    S3{"3. Check Stationarity: adfuller(series)"}
+    S4["4. Difference: series.diff(1) to find order d and re-run ADF"]
+    S5["5. Determine p & q: plot_acf() for MA(q), plot_pacf() for AR(p), or ARMA"]
+    S6["6. Fit Model: ARIMA(order=(p,d,q)) or SARIMAX(seasonal_order=(P,D,Q,s))"]
+    S7["7. Diagnose Residuals: Check residual ACF (no spikes) & QQ-plot (normal)"]
+    S8["8. Forecast & Evaluate: result.forecast(steps=n) using MAE, RMSE, and MAPE"]
 
-2. VISUALIZE
-   └─ df.plot()  →  identify trend, seasonality, outliers
-
-3. CHECK STATIONARITY
-   └─ adfuller(series)
-      p < 0.05   →  stationary   (proceed)
-      p >= 0.05  →  non-stationary   (difference first)
-
-4. DIFFERENCE (if needed)
-   └─ series.diff(1)  →  re-run ADF
-      d = number of differences needed (usually 1)
-
-5. DETERMINE p AND q FROM ACF/PACF
-   └─ plot_acf()   →  ACF cuts off at lag q  →  MA order = q
-   └─ plot_pacf()  →  PACF cuts off at lag p →  AR order = p
-   └─ Both tail off slowly? → ARMA, try small p & q values
-
-6. FIT MODEL
-   └─ ARIMA(series, order=(p, d, q)).fit()
-   └─ SARIMAX(series, order=(...), seasonal_order=(P,D,Q,s)).fit()
-
-7. DIAGNOSE RESIDUALS
-   └─ plot_acf(residuals)  → no significant spikes = good 
-   └─ QQ-plot              → approximately normal = good 
-
-8. FORECAST & EVALUATE
-   └─ result.forecast(steps=n)
-   └─ Metrics on held-out test set: MAE, RMSE, MAPE
-
-══════════════════════════════════════════════════════════════════
-MODEL SELECTION CHEAT SHEET
-  PACF cuts off at p, ACF tails off  →  AR(p)
-  ACF cuts off at q, PACF tails off  →  MA(q)
-  Both tail off                      →  ARMA(p, q)
-  Series has trend                   →  increase d in ARIMA
-  Series has seasonality             →  use SARIMA(P,D,Q,s)
-
-ADF TEST QUICK RULE
-  p-value < 0.05   →  STATIONARY   
-  p-value >= 0.05  →  DIFFERENCE   
-
-ARIMA PARAMETER NOTATION
-  ARIMA(p, d, q)
-    p = AR order   (from PACF)
-    d = differencing (from ADF + trial)
-    q = MA order   (from ACF)
-
-SARIMA PARAMETER NOTATION
-  SARIMA(p,d,q)(P,D,Q)[s]
-    s = season length (12=monthly, 4=quarterly)
-    P,D,Q = same logic as p,d,q but at seasonal lags
-
-ERROR METRICS (lower = better)
-  MAE  = mean|actual - pred|               → robust, same units
-  RMSE = sqrt(mean(actual-pred)²)          → penalizes big errors
-  MAPE = mean|actual-pred|/|actual| × 100% → %, scale-free
-          breaks when actual = 0
+    S1 --> S2
+    S2 --> S3
+    S3 -- "p < 0.05 (Stationary)" --> S5
+    S3 -- "p >= 0.05 (Non-Stationary)" --> S4
+    S4 --> S3
+    S5 --> S6
+    S6 --> S7
+    S7 --> S8
 ```
+
+### Model Selection Cheat Sheet
+
+| Observed Signal / Pattern | Recommended Model / Action |
+| :--- | :--- |
+| PACF cuts off at lag $p$, ACF tails off | Use $\text{AR}(p)$ |
+| ACF cuts off at lag $q$, PACF tails off | Use $\text{MA}(q)$ |
+| Both ACF and PACF tail off slowly | Use $\text{ARMA}(p, q)$ (try small $p$ and $q$) |
+| Series exhibits a trend | Increase differencing order $d$ in ARIMA |
+| Series exhibits seasonality | Use $\text{SARIMA}(p,d,q)(P,D,Q)[s]$ |
+| ADF test $p\text{-value} < 0.05$ | **Stationary** (proceed to ACF/PACF) |
+| ADF test $p\text{-value} \ge 0.05$ | **Non-stationary** (apply differencing) |
+
+### ARIMA & SARIMA Parameter Notation
+
+| Model | Parameter | Meaning & Identification Source |
+| :--- | :--- | :--- |
+| **$\text{ARIMA}(p, d, q)$** | $p$ | Autoregressive (AR) order (from PACF cutoff) |
+| **$\text{ARIMA}(p, d, q)$** | $d$ | Differencing order (from ADF test and trial) |
+| **$\text{ARIMA}(p, d, q)$** | $q$ | Moving Average (MA) order (from ACF cutoff) |
+| **$\text{SARIMA}(p,d,q)(P,D,Q)[s]$** | $s$ | Seasonal period length (e.g., $12$ monthly, $4$ quarterly) |
+| **$\text{SARIMA}(p,d,q)(P,D,Q)[s]$** | $P, D, Q$ | Seasonal AR, differencing, and MA orders at seasonal lags |
+
+### Error Metrics (Lower is Better)
+
+| Metric | Formula | Key Properties & Caveats |
+| :--- | :--- | :--- |
+| **MAE** | $\text{MAE} = \frac{1}{n}\sum_{i=1}^{n} \vert y_i - \hat{y}_i \vert$ | Robust to outliers; expressed in original target units |
+| **RMSE** | $\text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n} (y_i - \hat{y}_i)^2}$ | Penalizes large prediction errors more heavily; original units |
+| **MAPE** | $\text{MAPE} = \frac{100\%}{n}\sum_{i=1}^{n} \frac{\vert y_i - \hat{y}_i \vert}{\vert y_i \vert}$ | Scale-free percentage error; breaks (undefined) when $y_i = 0$ |
 
 ## Multiple Choice Questions
 

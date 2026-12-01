@@ -35,21 +35,15 @@ status: completed
 
 Professional penetration testing relies on converging evidence across multiple assessment stages:
 
-```text
-+-----------------------------------------------------------------------------------+
-|                         ATTACK PATH CORRELATION PIPELINE                          |
-+-----------------------------------------------------------------------------------+
-|  [Reconnaissance]    -> Discovers staging subdomain: `staging.portal.target.com`   |
-|         |                                                                         |
-|  [Network Scanning]  -> Identifies TCP/8080 open; filtered TCP/22 SSH             |
-|         |                                                                         |
-|  [Enumeration]       -> Web header reveals `Apache Tomcat 9.0.31`; `/manager/html`|
-|         |               returns HTTP 401 Basic Auth                               |
-|  [Vuln Assessment]   -> Default credential list includes `tomcat:s3cret`          |
-|         |                                                                         |
-|  [Attack Path Plan]  -> Attempt non-destructive manager login; deploy test WAR    |
-|                         package executing `id`; establish unprivileged shell.     |
-+-----------------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    R["1. Reconnaissance: Discovers staging subdomain staging.portal.target.com"]
+    N["2. Network Scanning: Identifies TCP/8080 open and filtered TCP/22 SSH"]
+    E["3. Enumeration: Header reveals Apache Tomcat 9.0.31; /manager/html returns HTTP 401 Basic Auth"]
+    V["4. Vulnerability Assessment: Default credential list includes tomcat:s3cret"]
+    A["5. Attack Path Plan: Attempt non-destructive manager login, deploy test WAR executing id, establish unprivileged shell"]
+
+    R --> N --> E --> V --> A
 ```
 
 ### 2. The Correlation Matrix
@@ -67,51 +61,23 @@ A correlation table systematically organizes observations, interpretations, and 
 
 Before executing any exploit code, an analyst must verify all six prerequisites:
 
-```text
-+-----------------------------------------------------------------------------------+
-|                     6-POINT EXPLOIT MATCHING CHECKLIST                            |
-+-----------------------------------------------------------------------------------+
-|  [ ] 1. EXACT PRODUCT MATCH                                                       |
-|         Target must run the exact software daemon (e.g., vsftpd != ProFTPD).      |
-+-----------------------------------------------------------------------------------+
-|  [ ] 2. VERSION VULNERABILITY RANGE                                               |
-|         Target version must fall strictly within the vulnerable release window.   |
-+-----------------------------------------------------------------------------------+
-|  [ ] 3. OS & ARCHITECTURE COMPATIBILITY                                           |
-|         Target OS (Linux x86_64 vs Windows x86) must match exploit shellcode/APIs.|
-+-----------------------------------------------------------------------------------+
-|  [ ] 4. REQUIRED MODULES / CONFIGURATIONS ACTIVE                                  |
-|         Specific vulnerable plugin or setting (e.g., `mod_cgi` enabled) must exist.|
-+-----------------------------------------------------------------------------------+
-|  [ ] 5. AUTHENTICATION & ACCESS PRECONDITIONS MET                                |
-|         Exploit prerequisites (e.g., anonymous login, low-priv account) satisfied.|
-+-----------------------------------------------------------------------------------+
-|  [ ] 6. NON-DESTRUCTIVE PROOF & SAFETY VERIFIED                                   |
-|         Code reviewed line-by-line; payload replaces destructive shellcode with   |
-|         benign evidence gathering (`id`, `whoami`).                               |
-+-----------------------------------------------------------------------------------+
-```
+| # | Verification Criterion | Operational Requirement |
+| :--- | :--- | :--- |
+| **1** | **Exact Product Match** | Target must run the exact software daemon (e.g., `vsftpd` != `ProFTPD`). |
+| **2** | **Version Vulnerability Range** | Target version must fall strictly within the vulnerable release window. |
+| **3** | **OS & Architecture Compatibility** | Target OS and CPU architecture (e.g., Linux `x86_64` vs. Windows `x86`) must match exploit shellcode/APIs. |
+| **4** | **Required Modules / Configurations Active** | Specific vulnerable plugins or settings (e.g., `mod_cgi` enabled) must exist on target. |
+| **5** | **Authentication & Access Preconditions Met** | Exploit prerequisites (e.g., anonymous login, low-privileged user account) must be satisfied. |
+| **6** | **Non-Destructive Proof & Safety Verified** | Exploit code reviewed line-by-line; destructive shellcode replaced with benign evidence gathering (`id`, `whoami`). |
 
 ### 4. Prioritization Matrix (Evidence Strength vs. Potential Impact)
 
 Prioritizing attack paths optimizes engagement time and delivers the highest risk findings first:
 
-```text
-               High Impact
-                   ^
-                   |
-   [ RESEARCH MORE ] |  [ VALIDATE FIRST (Priority 1) ]
-   - Weak evidence   |  - Strong, verified evidence
-   - High potential  |  - High system impact
-   - Complex exploit |  - Direct RCE / Auth Bypass
-   -----------------+----------------------------------> Strong Evidence
-   [ PARK / IGNORE ] |  [ VALIDATE LATER (Priority 2) ]
-   - Weak evidence   |  - Strong evidence
-   - Low impact      |  - Low/Medium impact
-   - Speculative CVE |  - Information disclosure / Self-XSS
-                   |
-               Low Impact
-```
+| Potential Impact | Weak Evidence | Strong Evidence |
+| :--- | :--- | :--- |
+| **High Impact** | **Research More** — Weak evidence, high potential, complex exploit | **Validate First (Priority 1)** — Strong, verified evidence, high system impact (e.g., direct RCE, auth bypass) |
+| **Low / Medium Impact** | **Park / Ignore** — Weak evidence, low impact, speculative CVE | **Validate Later (Priority 2)** — Strong evidence, low/medium impact (e.g., information disclosure, Self-XSS) |
 
 ## Exploit Research Tooling & Command Protocols
 

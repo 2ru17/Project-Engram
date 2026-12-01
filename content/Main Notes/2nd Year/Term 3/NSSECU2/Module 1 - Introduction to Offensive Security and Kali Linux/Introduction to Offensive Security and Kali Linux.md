@@ -38,19 +38,12 @@ status: completed
 
 The [[CIA Triad]] provides the measurement criteria for assessing vulnerability impact across enterprise systems:
 
-```text
-               +-----------------------+
-               |     CONFIDENTIALITY   |
-               | (Unauthorized Access) |
-               +-----------+-----------+
-                           |
-                           |
-       +-------------------+-------------------+
-       |                                       |
-+------+----------------+             +--------+---------------+
-|       INTEGRITY       |             |      AVAILABILITY      |
-| (Unauthorized Change) |             |  (Denial of Service)   |
-+-----------------------+             +------------------------+
+```mermaid
+flowchart TD
+    CIA["CIA Triad (Vulnerability Impact Criteria)"]
+    CIA --> C["Confidentiality (Unauthorized Access)"]
+    CIA --> I["Integrity (Unauthorized Change)"]
+    CIA --> A["Availability (Denial of Service)"]
 ```
 
 1. **Confidentiality:** Attacker goals include credential harvesting, data exfiltration, database dumping, and intercepting unencrypted network traffic. Defenses include strong encryption, least privilege access control, and robust authentication.
@@ -75,24 +68,12 @@ Security professionals must understand the spectrum of threat actors operating a
 
 Structured frameworks guarantee repeatable, objective, and defensible security assessments:
 
-```text
-+-----------------------------------------------------------------------------------+
-|                        PENETRATION TESTING FRAMEWORKS                             |
-+-----------------------------------------------------------------------------------+
-|  1. PTES (Penetration Testing Execution Standard)                                 |
-|     -> 7 Stages: Pre-engagement, Intel Gathering, Threat Modeling,                |
-|                  Vuln Analysis, Exploitation, Post-Exploitation, Reporting       |
-+-----------------------------------------------------------------------------------+
-|  2. OSSTMM 3 (Open Source Security Testing Methodology Manual)                    |
-|     -> Quantifiable metrics: Trust Analysis, Operational Security, Human/Physical |
-+-----------------------------------------------------------------------------------+
-|  3. NIST SP 800-115 (Technical Guide to Information Security Testing)            |
-|     -> Federal standard: Planning, Discovery, Attack, Reporting                   |
-+-----------------------------------------------------------------------------------+
-|  4. OWASP Web Security Testing Guide (WSTG v4.2)                                  |
-|     -> Specialized web testing: Injection, Auth, Session, Logic, Config Flaws    |
-+-----------------------------------------------------------------------------------+
-```
+| Framework | Full Name | Core Scope & Stages |
+| :--- | :--- | :--- |
+| **PTES** | Penetration Testing Execution Standard | 7 Stages: Pre-engagement, Intelligence Gathering, Threat Modeling, Vulnerability Analysis, Exploitation, Post-Exploitation, Reporting |
+| **OSSTMM 3** | Open Source Security Testing Methodology Manual | Quantifiable metrics: Trust Analysis, Operational Security, Human and Physical Vectors |
+| **NIST SP 800-115** | Technical Guide to Information Security Testing | Federal standard: Planning, Discovery, Attack, Reporting |
+| **OWASP WSTG v4.2** | OWASP Web Security Testing Guide | Specialized web testing: Injection, Authentication, Session Management, Business Logic, Configuration Flaws |
 
 - **PTES (Penetration Testing Execution Standard):** The primary industry benchmark defining seven continuous stages from pre-engagement negotiation to final executive reporting.
 - **OSSTMM 3:** Focuses on measurable operational security metrics, verifying what assets do rather than what they are purported to do.

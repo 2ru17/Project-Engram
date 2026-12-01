@@ -69,7 +69,7 @@ For **Round Robin with quantum q = 3**:
 
 **Gantt Chart:**
 
-```
+```text
 | P1             | P2      | P3    | P4           |
 0               10        15     19             26
 ```
@@ -97,7 +97,7 @@ For **Round Robin with quantum q = 3**:
 
 **Gantt Chart:**
 
-```
+```text
 | P1             | P3    | P2      | P4           |
 0               10      14        19             26
 ```
@@ -132,7 +132,7 @@ For **Round Robin with quantum q = 3**:
 
 **Gantt Chart:**
 
-```
+```text
 | P1 | P2         | P3    | P4           | P1             |
 0    2            7      11             18              26
 ```
@@ -170,7 +170,7 @@ For **Round Robin with quantum q = 3**:
 
 **Gantt Chart:**
 
-```
+```text
 |P1 |P2 |P3 |P4 |P1 |P2|P3 |P4 |P1 |P4|P1|
 0   3   6   9  12  15 17 20  23  26 27  28
 ```

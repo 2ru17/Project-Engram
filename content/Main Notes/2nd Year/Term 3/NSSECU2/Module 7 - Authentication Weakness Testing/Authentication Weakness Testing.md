@@ -37,22 +37,14 @@ status: completed
 
 A fundamental principle in security architecture is separating identity verification from access rights:
 
-```text
-+-----------------------------------------------------------------------------------+
-|                        ACCESS CONTROL SYSTEM ARCHITECTURE                         |
-+-----------------------------------------------------------------------------------+
-|                                                                                   |
-|  [ UNKNOWN USER ]  ====== 1. Authentication (Who are you?) ======> [ VALID USER ]  |
-|                                                                         |         |
-|                                                               2. Authorization    |
-|                                                              (What can you do?)   |
-|                                                                         |         |
-|  [ ACCESS GRANTED: Standard Dashboard ] <---- [ Role: User ] <----------+         |
-|  [ ACCESS DENIED:  Admin Config ]                                       |         |
-|                                                                 [ Role: Admin ]   |
-|                                                                         |         |
-|  [ ACCESS GRANTED: Admin Config ] <-------------------------------------+         |
-+-----------------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    Unknown["Unknown User"] -- "1. Authentication (Who are you?)" --> Valid["Valid User"]
+    Valid -- "2. Authorization (What can you do?)" --> RoleUser["Role: User"]
+    Valid -- "2. Authorization (What can you do?)" --> RoleAdmin["Role: Admin"]
+    RoleUser --> UserGranted["Access Granted: Standard Dashboard"]
+    RoleUser --> UserDenied["Access Denied: Admin Config"]
+    RoleAdmin --> AdminGranted["Access Granted: Admin Config"]
 ```
 
 ### 2. Username Enumeration Dynamics
@@ -83,19 +75,18 @@ Request 2 (Invalid User / Bad Pass) -> "Invalid login credentials." (Time: 200ms
 
 Modern defensive architectures implement account lockout policies (e.g., lock account after 5 failed attempts within 10 minutes). Attackers adapt their methodologies accordingly:
 
-```text
-TRADITIONAL BRUTE FORCE (VERTICAL ATTACK)
-Target: 1 User (e.g. `admin`)
-Attempts: Pass1, Pass2, Pass3, Pass4, Pass5 ---> [ ACCOUNT LOCKED! ALARM TRIGGERED! ]
-
-PASSWORD SPRAYING (HORIZONTAL ATTACK)
-Password: `Company2026!`
-Target: 1,000 corporate usernames
-- User 1:  Attempt 1 -> Failed
-- User 2:  Attempt 1 -> Failed
-- User 3:  Attempt 1 -> SUCCESS! [ ACCESS ACHIEVED! 0 LOCKOUTS TRIGGERED! ]
-...
-- User 1000: Attempt 1
+```mermaid
+flowchart LR
+    subgraph BruteForce["Traditional Brute Force (Vertical Attack)"]
+        BF_Target["Target: 1 User (e.g., admin)"] -->|"Pass1, Pass2, Pass3, Pass4, Pass5"| BF_Result["Account Locked & Alarm Triggered"]
+    end
+    subgraph Spraying["Password Spraying (Horizontal Attack)"]
+        PS_Pass["Password: Company2026! (1,000 Corporate Usernames)"]
+        PS_Pass -->|"Attempt 1"| U1["User 1: Failed"]
+        PS_Pass -->|"Attempt 1"| U2["User 2: Failed"]
+        PS_Pass -->|"Attempt 1"| U3["User 3: Success (0 Lockouts Triggered)"]
+        PS_Pass -->|"Attempt 1"| U1000["User 1000: Attempt 1"]
+    end
 ```
 
 ### 4. Session Security & Cookie Lifecycle Attributes

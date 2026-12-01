@@ -29,7 +29,7 @@ Function calls require counting both the call itself and the operations inside t
 
 ### Example:
 
-```
+```text
 sum = add(a, b)     // Count: 1 (for call) + operations inside add()
 ```
 
@@ -41,7 +41,7 @@ When a loop's bounds depend on another variable (like in nested loops with varia
 
 For a loop like:
 
-```
+```text
 for i = 1 to n
     for j = 1 to i
         print(i,j)
@@ -57,7 +57,7 @@ Use summation formulas:
 
 For the example:
 
-```
+```text
 for i = 2 to n+1            // Count: n+1
     for j = 3 to n-3        // Count: (n-4)(n)
         for k = 4 to n-4    // Count: (n-6)(n-5)(n)

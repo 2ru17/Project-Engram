@@ -32,8 +32,13 @@ Modelling natural language is difficult due to several core linguistic propertie
 ### 3. Text Data Pre-Processing Pipeline
 Before feeding text into machine learning models, raw documents undergo several cleaning and transformation steps:
 
-```text
-Raw Text ──> Irrelevant Character Removal ──> Tokenization ──> Stop Word Removal ──> Normalization (Stemming/Lemmatization) ──> Feature Vectorization
+```mermaid
+flowchart LR
+    A["Raw Text"] --> B["Irrelevant Character Removal"]
+    B --> C["Tokenization"]
+    C --> D["Stop Word Removal"]
+    D --> E["Normalization (Stemming / Lemmatization)"]
+    E --> F["Feature Vectorization"]
 ```
 
 1. **Removing Irrelevant Characters**:
@@ -65,17 +70,17 @@ Representing grammatical relationships between words as directed graphs to analy
 
 Text data models generally fall into two broad categories: **Frequency-Based** and **Prediction-Based**.
 
-```text
-                           Text Modelling Approaches
-                                      │
-           ┌──────────────────────────┴──────────────────────────┐
-           ▼                                                     ▼
-   Frequency-Based                                        Prediction-Based
-   (Counts & Weights)                                     (Dense Vectors / Word2Vec)
-   ├─ Naïve One-Hot Encoding                              ├─ CBOW (Context -> Target)
-   ├─ Bag of Words (CountVectorizer)                      └─ Skip-Gram (Target -> Context)
-   ├─ Bag of N-Grams (ngram_range)
-   └─ TF-IDF (TfidfVectorizer)
+```mermaid
+flowchart TD
+    Root["Text Modelling Approaches"]
+    Root --> Freq["Frequency-Based (Counts & Weights)"]
+    Root --> Pred["Prediction-Based (Dense Vectors / Word2Vec)"]
+    Freq --> F1["Naïve One-Hot Encoding"]
+    Freq --> F2["Bag of Words (CountVectorizer)"]
+    Freq --> F3["Bag of N-Grams (ngram_range)"]
+    Freq --> F4["TF-IDF (TfidfVectorizer)"]
+    Pred --> P1["CBOW (Context to Target)"]
+    Pred --> P2["Skip-Gram (Target to Context)"]
 ```
 
 #### A. Naïve Word Embedding (One-Hot Encoding) Builds a dictionary/vocabulary $V$ of size $|V|$. Each word is represented as an orthogonal binary vector of length $|V|$ with a single `1` at its corresponding index and `0`s elsewhere. *Limitation*: High dimensionality, sparse representation, and complete loss of semantic similarity (the dot product of any two distinct words is 0).
