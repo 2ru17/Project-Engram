@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "motion/react";
 import DirectoryView from "@/components/DirectoryView";
+import ContinueStudyingStrip from "@/components/ContinueStudyingStrip";
+import ProgressJsonControls from "@/components/ProgressJsonControls";
 import { useTheme } from "@/components/ThemeProvider";
 import {
   DirectorySidebarSkeleton,
@@ -19,20 +21,23 @@ function NotesContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const queryView = searchParams.get("view");
+  const focusSlug = searchParams.get("focus") || undefined;
+  const initialQuery = searchParams.get("q") || "";
 
-  const [viewMode, setViewMode] = useState<"graph" | "directory">(
-    queryView === "directory" ? "directory" : "graph"
-  );
-
-  useEffect(() => {
-    if (queryView === "directory" || queryView === "graph") {
-      setViewMode(queryView);
-    }
-  }, [queryView]);
+  const viewMode: "graph" | "directory" =
+    queryView === "directory"
+      ? "directory"
+      : queryView === "graph" || focusSlug
+      ? "graph"
+      : "graph";
 
   const handleToggle = (mode: "graph" | "directory") => {
-    setViewMode(mode);
-    router.replace(`/notes?view=${mode}`, { scroll: false });
+    const params = new URLSearchParams();
+    params.set("view", mode);
+    if (mode === "directory" && initialQuery) {
+      params.set("q", initialQuery);
+    }
+    router.replace(`/notes?${params.toString()}`, { scroll: false });
   };
 
   return (
@@ -46,7 +51,7 @@ function NotesContent() {
       )}
 
       {/* Sub-Header Ribbon: Upper Segmented Control Deck */}
-      <header className="relative z-30 w-full px-4 sm:px-8 py-3 bg-[var(--zen-void)]/90 backdrop-blur-xl border-b border-[var(--zen-border)] flex items-center justify-between gap-4 transition-colors duration-500">
+      <header className="relative z-20 w-full px-4 sm:px-8 py-3 bg-[var(--zen-void)]/90 backdrop-blur-xl border-b border-[var(--zen-border)] flex items-center justify-between gap-4 transition-colors duration-500">
         {/* Title & Telemetry */}
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded border border-[var(--zen-cyan)]/40 bg-[var(--zen-cyan)]/10 grid place-items-center text-[var(--zen-cyan)] text-sm">
@@ -74,8 +79,15 @@ function NotesContent() {
           </div>
         </div>
 
-        {/* Segmented Mode Switcher */}
-        <div className="flex items-center p-1 rounded-lg border border-[var(--zen-border)] bg-[var(--zen-card)]">
+        {/* Segmented Mode Switcher + Archive JSON Backup Controls */}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {viewMode === "directory" && (
+            <div className="hidden md:block">
+              <ProgressJsonControls compact />
+            </div>
+          )}
+
+          <div className="flex items-center p-1 rounded-lg border border-[var(--zen-border)] bg-[var(--zen-card)]">
           <button
             onClick={() => handleToggle("graph")}
             className={`px-3 sm:px-4 py-1.5 rounded text-xs font-mono tracking-wider transition-all duration-200 flex items-center gap-2 ${
@@ -105,6 +117,7 @@ function NotesContent() {
               <span className="text-[10px] text-[var(--zen-ink-muted)] hidden sm:inline">目録</span>
             )}
           </button>
+          </div>
         </div>
       </header>
 
@@ -119,7 +132,7 @@ function NotesContent() {
             transition={{ duration: 0.5 }}
             className="absolute inset-0 w-full h-full"
           >
-            <ObsidianGraph />
+            <ObsidianGraph focusSlug={focusSlug} />
           </motion.div>
         )}
 
@@ -145,7 +158,9 @@ function NotesContent() {
                   </>
                 )}
 
-                <DirectoryView />
+                <ContinueStudyingStrip compact className="mb-4 pb-3 border-b border-[var(--zen-border)]/70 shrink-0" />
+
+                <DirectoryView key={initialQuery} initialQuery={initialQuery} />
               </div>
             </motion.div>
           )}

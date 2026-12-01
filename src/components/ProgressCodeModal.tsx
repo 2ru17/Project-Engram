@@ -12,6 +12,7 @@ import {
 } from "@/lib/study-plans";
 import { decodeProgressCode } from "@/lib/progress-code";
 import { STAR_DOMAINS, type StarDomainId } from "@/lib/course-registry";
+import ProgressJsonControls from "@/components/ProgressJsonControls";
 
 export default function ProgressCodeModal() {
   const router = useRouter();
@@ -107,7 +108,7 @@ export default function ProgressCodeModal() {
   return (
     <AnimatePresence>
       {isSyncModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -462,6 +463,22 @@ export default function ProgressCodeModal() {
                     </div>
                   </div>
 
+                  {/* JSON File Backup & Restore Section */}
+                  <div className="p-5 rounded-xl border border-[var(--zen-border)] bg-[var(--zen-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1 min-w-0">
+                      <span className="text-[10px] font-mono tracking-widest text-[var(--zen-cyan)] uppercase font-semibold block">
+                        LOCAL FILE BACKUP // JSON SAFEGUARD
+                      </span>
+                      <h3 className="text-sm font-semibold text-[var(--zen-snow)]">
+                        Export or restore completion rings and recent study history (.json)
+                      </h3>
+                      <p className="text-xs text-[var(--zen-ink-muted)]">
+                        Strictly schema-validated before saving. Imports safely merge with your existing device progress.
+                      </p>
+                    </div>
+                    <ProgressJsonControls className="shrink-0" />
+                  </div>
+
                   {/* Import Code Section */}
                   <div className="p-5 rounded-xl border border-[var(--zen-border)] bg-[var(--zen-card)] space-y-4">
                     <div>
@@ -491,7 +508,7 @@ export default function ProgressCodeModal() {
                         className={`p-3.5 rounded border text-xs font-mono ${
                           decodedPreview.ok
                             ? "border-[var(--zen-cyan)]/50 bg-[var(--zen-cyan)]/10 text-[var(--zen-frost)]"
-                            : "border-red-500/50 bg-red-500/10 text-red-300"
+                            : "border-red-500/50 bg-red-500/10 text-[var(--zen-status-err)]"
                         }`}
                       >
                         {decodedPreview.ok && decodedPreview.snapshot ? (
@@ -531,8 +548,8 @@ export default function ProgressCodeModal() {
                       <div
                         className={`p-3 rounded border text-xs font-mono ${
                           statusBanner.ok
-                            ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
-                            : "border-red-500/50 bg-red-500/10 text-red-300"
+                            ? "border-emerald-500/50 bg-emerald-500/10 text-[var(--zen-status-ok)]"
+                            : "border-red-500/50 bg-red-500/10 text-[var(--zen-status-err)]"
                         }`}
                       >
                         {statusBanner.text}
@@ -568,7 +585,7 @@ export default function ProgressCodeModal() {
                       {!confirmReset ? (
                         <button
                           onClick={() => setConfirmReset(true)}
-                          className="px-3 py-1.5 rounded border border-red-500/30 hover:border-red-500 text-[10px] font-mono text-red-400 hover:bg-red-500/10 transition-colors"
+                          className="px-3 py-1.5 rounded border border-red-500/30 hover:border-red-500 text-[10px] font-mono text-[var(--zen-status-err)] hover:bg-red-500/10 transition-colors"
                         >
                           RESET LOCAL PROGRESS
                         </button>
@@ -583,7 +600,7 @@ export default function ProgressCodeModal() {
                                 text: "Local progress has been reset.",
                               });
                             }}
-                            className="px-3 py-1.5 rounded border border-red-500 bg-red-500/20 text-[10px] font-mono text-red-300 font-bold"
+                            className="px-3 py-1.5 rounded border border-red-500 bg-red-500/20 text-[10px] font-mono text-[var(--zen-status-err)] font-bold"
                           >
                             CONFIRM RESET
                           </button>
