@@ -9,7 +9,7 @@ While **[DESIGN.md](./DESIGN.md)** explains *why* **Project Engram** is architec
 
 ## 2. Workflow A: Building & Registering a New Simulator Workbench
 
-All pedagogical simulators follow a 3-step registration contract so they automatically appear on the `/simulators` hub, inside the Singularity Graph telemetry drawer, and in `CourseSimulatorDock` on matching course notes.
+All pedagogical simulators follow a 3-step registration contract so they automatically appear on the `/simulators` hub, inside the Engram Graph telemetry drawer, and in `CourseSimulatorDock` on matching course notes.
 
 ### Step 1: Create the Workbench Component (`src/components/simulators/[FeatureName]Workbench.tsx`)
 Wrap your interactive visualization inside `SimulatorWorkbenchShell` to inherit standardized transport controls (`Play/Pause`, `Step`, `Reset`), preset selectors, and theme tokens:
@@ -97,42 +97,21 @@ Add the `case` branch matching your registry `id` so dynamic routes and docks ca
 Never use synchronous `fs` methods (`fs.readFileSync`, `fs.readdirSync`). Always use `fs.promises` paired with an in-memory content-hash / `mtimeMs` cache so repeated route visits or graph builds execute in $< 5\text{ ms}$.
 
 ```typescript
-// src/lib/content-loader.ts
-import fs from "fs/promises";
-import { sanitizeHtml } from "@/lib/sanitize";
+// src/lib/vault-index.ts (async fs.promises + mtime/content-hash memoization)
+import { promises as fs } from "fs";
+import { getVaultIndex, resolveVaultSlug } from "@/lib/vault-index";
 
-interface CachedNoteEntry {
-  mtimeMs: number;
-  parsed: ParsedMonograph;
-}
-
-const monographCache = new Map<string, CachedNoteEntry>();
-
-export async function loadMonographByPath(filePath: string): Promise<ParsedMonograph> {
-  const stat = await fs.stat(filePath);
-  const cached = monographCache.get(filePath);
-
-  if (cached && cached.mtimeMs === stat.mtimeMs) {
-    return cached.parsed;
-  }
-
-  const rawContent = await fs.readFile(filePath, "utf-8");
-  const normalized = rawContent.replace(/\r\n/g, "\n");
-
-  // 1. Parse YAML frontmatter, slice Interactive MCQ block, & render sanitized HTML
-  const parsed = await parseMonographMarkdown(normalized);
-  parsed.sanitizedHtml = sanitizeHtml(parsed.rawHtml);
-
-  monographCache.set(filePath, { mtimeMs: stat.mtimeMs, parsed });
-  return parsed;
-}
+// Resolve academic (/notes/CSARCH2/...) or Special Strand (/notes/strands/ctf/...) slugs:
+const resolved = await resolveVaultSlug(["strands", "ctf", "forensics", "pcap-network-forensics"]);
+// Folder-Note pattern: when both X.md and X/ exist, resolveVaultSlug returns kind: "note"
+// plus siblingDirectoryItems so both the overview monograph and folder children stay accessible.
 ```
 
 ---
 
 ## 4. Workflow C: Interactive MCQ Parser Contract (`mcq-parser.ts` & `MCQSection.tsx`)
 
-To guarantee $100\%$ mount reliability for `MCQSection.tsx` across all 606+ monographs:
+To guarantee $100\%$ mount reliability for `MCQSection.tsx` across all 640 monographs (`614` academic + `26` Special Strand):
 
 1. **Clean Section Boundary Slicing**:
    Always slice the MCQ section starting at `^##+\s*Multiple Choice Questions.*$` and stop strictly before `^##+\s*References\s*&\s*Navigation` (or any subsequent `^##\s+` H2 heading or `^---\s*$` divider):
@@ -141,7 +120,7 @@ To guarantee $100\%$ mount reliability for `MCQSection.tsx` across all 606+ mono
      /^##+\s*Multiple Choice Questions[^\n]*\n([\s\S]*?)(?=^##+\s*References\s*&\s*Navigation|^##\s+(?!#)|^---\s*$|\Z)/m;
    ```
 2. **Option, Question-Type & Answer Key Tolerance**:
-   * Supports four deterministic question types: standard single-choice (`A)-D)`), multiple-select (`[MSQ]`), exact text/numeric solving (`[INPUT]`), and inline/table fill-in-the-blanks (`[BLANK]`).
+   * Supports four deterministic question types: standard single-choice (`A)-D)`), multiple-select (`[MSQ]`), exact text/numeric solving (`[INPUT]`, including `**[=exact]**` strict case-sensitive tokens for shifted ASCII / CTF flags / Base64), and inline/table fill-in-the-blanks (`[BLANK]`).
    * While vault files are standardized to 4-space indented options (`    - **A)** `), the parser regex must tolerate $2\text{–}4$ spaces or a tab (`^[ \t]{2,4}[-*]\s+\*\*([A-D])[).]\*\*\s+(.+)$`).
    * Match each question index $i \in \{1, \dots, N\}$ with its corresponding explanation in `### Answer Key & Explanations` (`^(\d+)\.\s+\*\*([A-D](?:\s*,\s*[A-D])*|\[[^\]]+\])[).]*\*\*`).
 3. **Diagnostic Warning on Parse Failure**:
@@ -149,32 +128,34 @@ To guarantee $100\%$ mount reliability for `MCQSection.tsx` across all 606+ mono
 
 ---
 
-## 5. Workflow D: Singularity Graph $60\text{ FPS}$ Canvas Engineering
+## 5. Workflow D: Engram Knowledge Graph $60\text{ FPS}$ Canvas Engineering
 
-When modifying the Knowledge Graph (`src/components/graph/`):
-1. **Offscreen Sprite Pre-Rendering**: Never invoke `ctx.createRadialGradient(...)` inside the per-frame `nodeCanvasObject` loop for 560+ nodes. Pre-render the Black Hole Singularity accretion disk and Course Star glow sprites onto offscreen `<canvas>` elements inside a `useMemo` keyed only by the active `universe` and theme mode.
+When modifying the Knowledge Graph (`src/components/ObsidianGraph.tsx`):
+1. **Offscreen Sprite Pre-Rendering**: Never invoke `ctx.createRadialGradient(...)` inside the per-frame `nodeCanvasObject` loop for 560+ nodes. Pre-render the central core aura and Course Star glow sprites onto offscreen `<canvas>` elements inside a `useMemo` keyed only by the active `universe` and theme mode.
 2. **Strict `useCallback` Wrapping**: Wrap `nodeCanvasObject`, `linkCanvasObject`, `onNodeHover`, and `onNodeClick` in `useCallback` so `ForceGraph2D` never restarts its D3 force simulation unnecessarily.
 3. **Framer Motion Easing**: All HUD drawers and universe transitions must use `ease: [0.16, 1, 0.3, 1]` and list staggers of `staggerChildren: 0.05`.
 
 ---
 
-## 6. Workflow E: Direct In-Repo Content Authoring
+## 6. Workflow E: Direct In-Repo Content Authoring (Academic & `Strands/`)
 
 Monographs live directly inside `./content/Main Notes/` and require no external vault sync step:
 
-1. Edit or create `.md` monographs directly inside `./content/Main Notes/<Year>/<Term>/<COURSE_CODE>/Module XX - <Topic>/` (using any IDE or by opening `./content/Main Notes/` directly as an Obsidian vault — `.obsidian/`, `.trash/`, and `*.excalidraw.bak` are ignored via `.gitignore`).
-2. Run `npm run validate:notes` to verify YAML frontmatter, callout metadata, and interactive assessment syntax (`A)-D)`, `[MSQ]`, `[INPUT]`, `[BLANK]`).
-3. Run `npm run build` to verify static route generation before committing.
+1. **Academic courses**: Edit or create `.md` monographs inside `./content/Main Notes/<Year>/<Term>/<COURSE_CODE>/Module XX - <Topic>/`.
+2. **Special Strands**: Edit or create practitioner notes inside `./content/Main Notes/Strands/<Strand>/<Category>/<Note>.md` (e.g., `Strands/CTF/Forensics/PCAP Network Forensics.md`), declaring `strand:` and `category:` in YAML frontmatter and registering new strands/categories in `src/lib/strands.ts` (and optional simulator bridges in `src/lib/simulator-links.ts`).
+3. You may use any IDE or open `./content/Main Notes/` directly as an Obsidian vault (`.obsidian/`, `.trash/`, and `*.excalidraw.bak` are ignored via `.gitignore`).
+4. Run `npm run validate:notes` to verify all 7 gates (Gates 0–6): YAML frontmatter, callout metadata, interactive assessment syntax (`A)-D)`, `[MSQ]`, `[INPUT]`, `[BLANK]`), Mermaid hygiene, and `COURSE_REGISTRY` parity.
+5. Run `npm test && npm run build` to verify unit/regression tests, search index generation, changelog metadata, and static route compilation before committing.
 
 ---
 
 ## 7. Testing & Verification Strategy
 
 1. **Automated Vault & Assessment Gate (`npm run validate:notes`)**:
-   * Scans `content/Main Notes/` in under $3\text{ s}$ using `fs.promises`.
+   * Scans `content/Main Notes/` (academic courses and `Strands/`) in under $3\text{ s}$ using `fs.promises`.
    * Verifies `Module XX - Topic` directory naming, zero Hollow Modules, unique YAML `id` fields, `> [!info] Document Metadata` callouts, zero emojis (`**Tags:**`), $100\%$ `MCQSection.tsx` parse success across `A)-D)`, `[MSQ]`, `[INPUT]`, and `[BLANK]` questions, zero dummy MCQ regex matches, and valid Mermaid v12 syntax.
-2. **Unit Tests (`*.spec.ts`)**:
-   * Test `mcq-parser.ts` against canonical blocks, `[MSQ]`/`[INPUT]`/`[BLANK]` variants, CRLF line endings, inline LaTeX/code options, and trailing `## References & Navigation` sections (target $< 10\text{ ms}$ per test).
+2. **Unit & Regression Tests (`npm test` -> `src/lib/__tests__/*.spec.ts`)**:
+   * Runs via Node 22 `--experimental-strip-types` with `scripts/ts-test-loader.mjs` to test `mcq-parser.ts` (including `[=exact]` case-sensitive grading and real-vault smoke tests), `simulator-links.ts`, `vault-index.ts`, `progress-code.ts`, and copy integrity guardrails.
 3. **Production Build Gate (`npm run build`)**:
    * Confirms all static and dynamic routes (`notes/[...slug]`, `/simulators`), TypeScript types, and JSON-LD structured data compile with zero errors.
 

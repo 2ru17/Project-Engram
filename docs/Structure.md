@@ -19,45 +19,59 @@ Project-Engram/
 │       ├── 1st Year/                  # Term 1 (CCICOMP, CCPROG1), Term 2 (CCDSTRU, CSMATH1), Term 3 (CCDSALG, CCPROG2, CSMATH2, STT101A)
 │       ├── 2nd Year/                  # Term 1 (CCINFOM, CCPROG3, CSINTSY, CSNETWK), Term 2 (CCAPDEV, CSARCH1, NSCOM01, NSSECU1), Term 3 (...)
 │       ├── 3rd Year/                  # Term 1 (CSOPESY, CSSWENG, NSCOM03, NSETRON), Term 2 (NSAPDEV, NSEMBED, NSRESME, NSSECU3), Term 3 (...)
-│       └── 4th Year/                  # Intentional curriculum placeholder directories
+│       ├── 4th Year/                  # Intentional curriculum placeholder directories
+│       └── Strands/                   # Non-year Special Strands (e.g., CTF/<Category>/<Note>.md)
 ├── docs/
 │   ├── DESIGN.md                      # System design, 5-Universe tokens, & scalability principles
 │   ├── Structure.md                   # This document (Repository & Vault topology)
 │   └── Implementation-guide.md        # Developer workflows, simulator guide, & parser contracts
-├── public/                            # Static assets, compressed WebP/WebM media, & fonts
+├── public/                            # Static assets, search-index.json, compressed media, & fonts
 ├── scripts/
-│   └── validate-notes.mjs             # Fast async CLI gatekeeper for vault & MCQ standards
+│   ├── validate-notes.mjs             # Fast async CLI gatekeeper (Gates 0–6) for vault & MCQ standards
+│   ├── generate-search-index.mjs      # Builds lazy Command Palette index (public/search-index.json)
+│   ├── generate-changelog.mjs         # Emits changelog.generated.json & tiny changelog-meta.generated.ts
+│   └── ts-test-loader.mjs             # Node 22 ESM hook for extensionless TS & @/* imports in `npm test`
 ├── src/
 │   ├── app/                           # Next.js App Router entrypoints & layouts
 │   │   ├── layout.tsx                 # Root layout, 5-Universe provider, & Person JSON-LD schema
-│   │   ├── page.tsx                   # Landing page & Singularity Knowledge Graph showcase
+│   │   ├── page.tsx                   # Landing page & Knowledge Graph showcase
+│   │   ├── graph/
+│   │   │   └── page.tsx               # Server redirect to /notes?view=graph&focus=...
 │   │   ├── notes/
+│   │   │   ├── page.tsx               # Graph + Directory Archive workspace
 │   │   │   └── [...slug]/
-│   │   │       └── page.tsx           # Dynamic monograph reader, BreadcrumbList JSON-LD, & Simulator Dock
+│   │   │       └── page.tsx           # Dynamic academic & Strands monograph reader + BreadcrumbList JSON-LD
 │   │   └── simulators/
 │   │       └── page.tsx               # Interactive Simulator Suite hub & workbench launcher
 │   ├── components/
-│   │   ├── graph/                     # Singularity Knowledge Graph canvas, offscreen sprites, & HUD drawer
-│   │   ├── notes/                     # Monograph rendering components
-│   │   │   ├── MCQSection.tsx         # Interactive Multiple Choice Question component & parser
-│   │   │   ├── MermaidBlock.tsx       # Client-side Mermaid v12 diagram renderer
-│   │   │   └── CourseSimulatorDock.tsx# Contextual simulator launcher docked on course notes
+│   │   ├── ClientNoteLayout.tsx       # 3-column monograph studio, TOC scroll-spy, Zen mode, & Explorer
+│   │   ├── MarkdownRender.tsx         # Unified/Remark/Rehype + rehype-sanitize + KaTeX/Mermaid renderer
+│   │   ├── MCQSection.tsx             # Interactive Canvas-style assessment component (MCQ/MSQ/INPUT/BLANK)
+│   │   ├── MermaidBlock.tsx           # Client-side Mermaid v12 diagram renderer (antiscript) & lightbox
+│   │   ├── ObsidianGraph.tsx          # Engram Knowledge Graph canvas, offscreen sprites, & HUD drawer
+│   │   ├── DirectoryView.tsx          # Searchable academic & Special Strands directory tree
+│   │   ├── TopNav.tsx                 # Global navigation, Universe Warp Jump switcher, & modal triggers
+│   │   ├── modals/                    # Lazy-loaded CommandPalette, FeatureGuide, UpdateLog, ContributeHelp
 │   │   ├── diagrams/                  # Data-driven circuit scenes (`circuit:` fence)
 │   │   │   ├── CircuitDiagram.tsx     # Part tabs, value pickers, current flow, info cards
 │   │   │   ├── BreadboardDiagram.tsx  # 830-hole connectivity map
 │   │   │   └── symbols.tsx            # Schematic symbol set
-│   │   ├── simulators/                # Interactive Pedagogical Workbenches
-│   │   │   │                          # incl. AnalogModulation, RcTiming, ScopeQuantizer, RectifierSupply
+│   │   ├── simulators/                # Interactive Pedagogical Workbenches (29 workbenches)
+│   │   │   ├── CourseSimulatorDock.tsx# Lazy-loaded contextual simulator launcher on course/strand notes
 │   │   │   ├── shared/
 │   │   │   │   └── SimulatorWorkbenchShell.tsx # Unified transport controls, presets, & telemetry shell
-│   │   │   ├── SimulatorRenderer.tsx  # Dynamic switch dispatcher for registered simulators
+│   │   │   ├── SimulatorRenderer.tsx  # Dynamic next/dynamic switch dispatcher for registered simulators
 │   │   │   └── *Workbench.tsx         # Domain-specific interactive simulator implementations
-│   │   └── ui/                        # 5-Universe theme switcher (Singularity Warp Jump), nav, & cards
+│   │   └── ui/                        # Reusable primitives (Skeleton, BorderBeam, NumberTicker)
 │   └── lib/                           # Domain & Content Parsing Layer (Zero React dependencies)
-│       ├── content-loader.ts          # Async fs.promises reader + content-hash cache
-│       ├── mcq-parser.ts              # Deterministic MCQ block slicer & AST normalizer
-│       ├── graph-builder.ts           # Singularity node/edge generator & WikiLink resolver
-│       └── simulator-registry.ts      # Canonical SIMULATOR_REGISTRY & SIMULATOR_ALIASES
+│       ├── vault-index.ts             # Async fs.promises academic & Strands/ loader + content-hash cache
+│       ├── strands.ts                 # Typed STRAND_REGISTRY for Special Strands (CTF, Coming Soon shells)
+│       ├── simulator-links.ts         # Bidirectional Course/Strand <-> Simulator context mapper
+│       ├── mcq-parser.ts              # Deterministic MCQ/MSQ/INPUT/BLANK block slicer & grader
+│       ├── progress-code.ts           # Stateless EG2 study-plan sync codec & path guards
+│       ├── sanitize.ts                # DOMPurify + pure-JS SSR HTML/SVG sanitizer
+│       ├── simulator-registry.ts      # Canonical SIMULATOR_REGISTRY & SIMULATOR_ALIASES
+│       └── __tests__/                 # Node.js unit & regression tests (`*.spec.ts`)
 ├── CONTRIBUTING.md                    # Contributor guidelines & pre-PR checklist
 ├── README.md                          # Project entrypoint & quick start
 ├── next.config.ts                     # Next.js configuration
@@ -95,10 +109,30 @@ Every course inside `content/Main Notes/<Year>/<Term>/<COURSE_CODE>/` adheres to
    * Empty `3rd Year/` and `4th Year/` course folders are preserved as curriculum placeholders.
    * `CCDSTRU Module 02` is intentionally absent (lab-only module).
 
-### 3.2 Standard In-Repo Authoring Workflow
-1. Edit or create `.md` monographs directly inside `./content/Main Notes/<Year>/<Term>/<COURSE_CODE>/Module XX - <Topic>/` (using any IDE or by opening `./content/Main Notes/` directly as an Obsidian vault — `.obsidian/`, `.trash/`, and `*.excalidraw.bak` are ignored in `.gitignore`).
+### 3.2 Special Strands Topology (`content/Main Notes/Strands/`)
+Non-year practitioner tracks live under `content/Main Notes/Strands/` and route cleanly to `/notes/strands/<strand-slug>/<category-slug>/<note-slug>`:
+
+```text
+Strands/
+└── CTF/                               # Registered in src/lib/strands.ts (status: "active")
+    ├── Binary Exploitation/           # Category folder (slugified to /notes/strands/ctf/binary-exploitation)
+    ├── Cryptography/
+    ├── Forensics/
+    ├── OSINT/
+    ├── Reference/
+    ├── Reverse Engineering/
+    ├── Scripting and Misc/
+    ├── Steganography/
+    ├── Triage and CLI/
+    └── Web Security/
+```
+
+Each strand monograph includes `strand: CTF` and `category: <Category Name>` in YAML frontmatter alongside `id`, `type`, `topic`, and `status`. Upcoming tracks (`Competitive Programming`, `Linux & Systems`) are declared as `status: "coming-soon"` shells in `src/lib/strands.ts` and excluded from `sitemap.xml` until notes are published.
+
+### 3.3 Standard In-Repo Authoring Workflow (Mode 1)
+1. Edit or create `.md` monographs directly inside `./content/Main Notes/<Year>/<Term>/<COURSE_CODE>/Module XX - <Topic>/` or `./content/Main Notes/Strands/<Strand>/<Category>/` (using any IDE or by opening `./content/Main Notes/` directly as an Obsidian vault — `.obsidian/`, `.trash/`, and `*.excalidraw.bak` are ignored in `.gitignore`).
 2. Run `npm run validate:notes` to verify YAML frontmatter, callout metadata, and interactive assessment syntax (`A)-D)`, `[MSQ]`, `[INPUT]`, `[BLANK]`).
-3. Run `npm run build` to verify static route generation before committing.
+3. Run `npm test && npm run build` to verify unit tests, search index, changelog metadata, and static route generation before committing.
 
 ---
 
@@ -106,13 +140,13 @@ Every course inside `content/Main Notes/<Year>/<Term>/<COURSE_CODE>/` adheres to
 
 To prevent circular dependencies and keep server bundles lightweight, imports must obey the following matrix:
 
-| Source Directory $\downarrow$ \ Target $\rightarrow$ | `src/lib/` | `src/components/ui/` | `src/components/notes/` | `src/components/simulators/` | `src/components/graph/` | `src/app/` |
+| Source Directory $\downarrow$ \ Target $\rightarrow$ | `src/lib/` | `src/components/ui/` | `src/components/*.tsx` | `src/components/simulators/` | `src/components/modals/` | `src/app/` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`src/lib/` (Domain/Parsers)** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **`src/components/ui/`** | ✅ (Types/Utils) | ✅ | ❌ | ❌ | ❌ | ❌ |
-| **`src/components/notes/`** | ✅ | ✅ | ✅ | ✅ (`CourseSimulatorDock`) | ❌ | ❌ |
-| **`src/components/simulators/`** | ✅ (`simulator-registry`) | ✅ | ❌ | ✅ | ❌ | ❌ |
-| **`src/components/graph/`** | ✅ (`graph-builder`, `simulator-registry`) | ✅ | ❌ | ❌ | ✅ | ❌ |
+| **`src/components/*.tsx` (Reader/Graph/Nav)** | ✅ | ✅ | ✅ | ✅ (`CourseSimulatorDock`, `SimulatorRenderer`) | ✅ (Dynamic) | ❌ |
+| **`src/components/simulators/`** | ✅ (`simulator-registry`, `simulator-links`) | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **`src/components/modals/`** | ✅ (`vault-index` types, `changelog`) | ✅ | ❌ | ❌ | ✅ | ❌ |
 | **`src/app/` (Routes/Pages)** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ---
@@ -122,7 +156,7 @@ To prevent circular dependencies and keep server bundles lightweight, imports mu
 | Artifact Type | Naming Pattern | Example |
 | :--- | :--- | :--- |
 | **Simulator Workbenches** | `PascalCaseWorkbench.tsx` | `PipelineHazardWorkbench.tsx` |
-| **UI & Graph Components** | `PascalCase.tsx` | `SingularityGraphCanvas.tsx` |
+| **UI & Graph Components** | `PascalCase.tsx` | `ObsidianGraph.tsx` |
 | **Domain / Parser Modules** | `kebab-case.ts` | `simulator-registry.ts`, `mcq-parser.ts` |
 | **Module Directories (Vault)** | `Module XX - Title` | `Module 04 - Sums and Sequences` |
 | **Standard Monographs** | `Title Case Clean Topic.md` | `Propositional Functions.md` |
