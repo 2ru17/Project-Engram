@@ -8,6 +8,6 @@ export async function GET() {
     const tree = await buildCourseDirectoryTree();
     return NextResponse.json(tree);
   } catch {
-    return NextResponse.json({ folders: [], files: [] });
+    return NextResponse.json({ folders: [], files: [], strands: [] });
   }
 }
