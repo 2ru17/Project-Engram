@@ -14,9 +14,11 @@ import {
   Sigma,
   Activity,
   SlidersHorizontal,
+  BookOpen,
 } from "lucide-react";
 import { motionTokens } from "@/lib/motion-tokens";
-import { getCourseInfo, getDomainInfo, type StarDomainId } from "@/lib/course-registry";
+import { getDomainInfo, type StarDomainId } from "@/lib/course-registry";
+import { getTheoryLinksForSimulator } from "@/lib/simulator-links";
 
 export interface SimulatorPresetOption {
   id: string;
@@ -53,6 +55,7 @@ export interface SimulatorMathematicalInvariant {
 }
 
 export interface SimulatorWorkbenchShellProps {
+  simulatorId?: string;
   title: string;
   subtitle?: string;
   domain: StarDomainId;
@@ -106,6 +109,7 @@ export function KatexFormula({ latex, displayMode = false }: { latex: string; di
 }
 
 export function SimulatorWorkbenchShell({
+  simulatorId,
   title,
   subtitle,
   domain,
@@ -124,6 +128,10 @@ export function SimulatorWorkbenchShell({
   const speedSelectId = useId();
   const presetSelectId = useId();
   const domainInfo = getDomainInfo(domain);
+  const relatedTheoryLinks = useMemo(
+    () => getTheoryLinksForSimulator({ simulatorId, courses, title }),
+    [simulatorId, courses, title]
+  );
 
   const hasSidebar = Boolean(stateInspector || (invariants && invariants.length > 0));
   const activePreset = presets?.find((p) => p.id === activePresetId);
@@ -146,20 +154,6 @@ export function SimulatorWorkbenchShell({
               <Activity className="w-3 h-3" aria-hidden="true" />
               {domainInfo.label}
             </span>
-            {courses.map((courseCode) => {
-              const info = getCourseInfo(courseCode);
-              const href = info?.href || `/notes?view=directory&q=${encodeURIComponent(courseCode)}`;
-              return (
-                <Link
-                  key={courseCode}
-                  href={href}
-                  aria-label={`Open course notes for ${courseCode}`}
-                  className="px-2 py-0.5 rounded border border-[var(--zen-border)] bg-[var(--zen-void)]/70 hover:border-[var(--zen-cyan)] hover:text-[var(--zen-cyan)] text-[10px] font-mono tracking-wider uppercase text-[var(--zen-ink-muted)] transition-colors"
-                >
-                  {courseCode}
-                </Link>
-              );
-            })}
           </div>
 
           <h3
@@ -172,6 +166,36 @@ export function SimulatorWorkbenchShell({
             <p className="text-xs text-[var(--zen-ink-muted)] max-w-2xl leading-relaxed">
               {subtitle}
             </p>
+          )}
+
+          {relatedTheoryLinks.length > 0 && (
+            <nav
+              aria-label="Related Theory Notes"
+              className="pt-1.5 flex flex-wrap items-center gap-1.5 print:hidden"
+            >
+              <span className="inline-flex items-center gap-1 text-[10px] font-mono tracking-widest uppercase text-[var(--zen-ink-muted)] mr-0.5 shrink-0">
+                <BookOpen className="w-3 h-3 text-[var(--zen-cyan)]" aria-hidden="true" />
+                RELATED THEORY
+              </span>
+              {relatedTheoryLinks.map((theory) => (
+                <Link
+                  key={theory.href}
+                  href={theory.href}
+                  title={theory.title}
+                  aria-label={`Open related theory notes for ${theory.title}`}
+                  className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded border text-[10px] font-mono tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zen-cyan)] ${
+                    theory.kind === "strand"
+                      ? "border-[var(--zen-cyan)]/45 bg-[var(--zen-cyan)]/10 text-[var(--zen-cyan)] hover:bg-[var(--zen-cyan)]/20 hover:border-[var(--zen-cyan)] font-semibold"
+                      : "border-[var(--zen-border)] bg-[var(--zen-void)]/70 text-[var(--zen-frost)] hover:border-[var(--zen-cyan)] hover:text-[var(--zen-cyan)] uppercase"
+                  }`}
+                >
+                  <span>{theory.label}</span>
+                  <span aria-hidden="true" className="text-[9px] opacity-75">
+                    ↗
+                  </span>
+                </Link>
+              ))}
+            </nav>
           )}
         </div>
 
@@ -239,7 +263,8 @@ export function SimulatorWorkbenchShell({
       {/* 2. TRANSPORT & STEPPING CONTROLS BAR */}
       {stepping && (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-[var(--zen-border)] bg-[var(--zen-void)]/80"
+          data-simulator-controls="true"
+          className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-[var(--zen-border)] bg-[var(--zen-void)]/80 print:hidden"
           role="region"
           aria-label="Simulation Transport Controls"
         >
@@ -251,7 +276,7 @@ export function SimulatorWorkbenchShell({
               aria-label={stepping.isPlaying ? "Pause simulation" : "Play simulation"}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded border font-mono text-xs font-bold transition-all ${
                 stepping.isPlaying
-                  ? "border-amber-500/60 bg-amber-500/15 text-amber-300"
+                  ? "border-amber-500/60 bg-amber-500/15 text-[var(--zen-status-warn)]"
                   : "border-[var(--zen-cyan)] bg-[var(--zen-cyan)]/15 text-[var(--zen-cyan)] hover:bg-[var(--zen-cyan)]/25"
               }`}
             >
@@ -359,7 +384,7 @@ export function SimulatorWorkbenchShell({
                 {m.value}
               </span>
               {m.hint && (
-                <span className="text-[9px] font-mono text-[var(--zen-ink-dim)] mt-0.5">
+                <span className="text-[9px] font-mono text-[var(--zen-ink-muted)] mt-0.5">
                   {m.hint}
                 </span>
               )}
@@ -407,7 +432,7 @@ export function SimulatorWorkbenchShell({
                         <KatexFormula latex={inv.latex} />
                       </div>
                       {inv.note && (
-                        <div className="text-[10px] font-mono text-[var(--zen-ink-dim)] leading-snug">
+                        <div className="text-[10px] font-mono text-[var(--zen-ink-muted)] leading-snug">
                           {inv.note}
                         </div>
                       )}
