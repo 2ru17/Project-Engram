@@ -13,7 +13,7 @@ import {
 } from "@/components/ThemeProvider";
 import { useStudyPlan } from "@/components/StudyPlanProvider";
 import { STUDY_PLAN_TIERS } from "@/lib/study-plans";
-import { LATEST_CHANGELOG_VERSION } from "@/data/changelog";
+import { LATEST_CHANGELOG_VERSION } from "@/data/changelog-meta.generated";
 
 const FeatureGuideModal = dynamic(
   () => import("@/components/modals/FeatureGuideModal"),
@@ -25,6 +25,10 @@ const UpdateLogModal = dynamic(
 );
 const ContributeHelpModal = dynamic(
   () => import("@/components/modals/ContributeHelpModal"),
+  { ssr: false }
+);
+const CommandPalette = dynamic(
+  () => import("@/components/modals/CommandPalette"),
   { ssr: false }
 );
 
@@ -42,6 +46,8 @@ export default function TopNav() {
   const [updatesMounted, setUpdatesMounted] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpMounted, setHelpMounted] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdMounted, setCmdMounted] = useState(false);
   const [hasUnreadUpdates, setHasUnreadUpdates] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -89,6 +95,18 @@ export default function TopNav() {
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setUniverseMenuOpen(false);
+        setMobileMenuOpen(false);
+        setGuideOpen(false);
+        setUpdatesOpen(false);
+        setHelpOpen(false);
+        setSyncModalOpen(false);
+        setCmdMounted(true);
+        setCmdOpen((prev) => !prev);
+        return;
+      }
       if (e.key === "Escape") {
         setUniverseMenuOpen(false);
         setMobileMenuOpen(false);
@@ -100,25 +118,48 @@ export default function TopNav() {
       document.removeEventListener("mousedown", handleClickOutside);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);
+  }, [setSyncModalOpen]);
 
   const openGuideModal = useCallback(() => {
+    setUpdatesOpen(false);
+    setHelpOpen(false);
+    setCmdOpen(false);
+    setSyncModalOpen(false);
     setGuideMounted(true);
     setGuideOpen(true);
     setMobileMenuOpen(false);
-  }, []);
+  }, [setSyncModalOpen]);
 
   const openUpdatesModal = useCallback(() => {
+    setGuideOpen(false);
+    setHelpOpen(false);
+    setCmdOpen(false);
+    setSyncModalOpen(false);
     setUpdatesMounted(true);
     setUpdatesOpen(true);
     setMobileMenuOpen(false);
-  }, []);
+  }, [setSyncModalOpen]);
 
   const openHelpModal = useCallback(() => {
+    setGuideOpen(false);
+    setUpdatesOpen(false);
+    setCmdOpen(false);
+    setSyncModalOpen(false);
     setHelpMounted(true);
     setHelpOpen(true);
     setMobileMenuOpen(false);
-  }, []);
+  }, [setSyncModalOpen]);
+
+  const openCommandPalette = useCallback(() => {
+    setGuideOpen(false);
+    setUpdatesOpen(false);
+    setHelpOpen(false);
+    setSyncModalOpen(false);
+    setCmdMounted(true);
+    setCmdOpen(true);
+    setUniverseMenuOpen(false);
+    setMobileMenuOpen(false);
+  }, [setSyncModalOpen]);
 
   const handleMarkUpdatesSeen = useCallback(() => {
     setHasUnreadUpdates(false);
@@ -271,7 +312,7 @@ export default function TopNav() {
                 <path
                   d="M0,4 L55,4 L70,1 L85,4 L140,4 L85,4 L70,7 L55,4 Z"
                   fill="currentColor"
-                  className="text-[var(--zen-steel)] group-hover:text-[var(--zen-cyan)] transition-colors"
+                  className="text-[var(--zen-ink-muted)] group-hover:text-[var(--zen-cyan)] transition-colors"
                 />
               </svg>
             )}
@@ -321,6 +362,33 @@ export default function TopNav() {
 
             {/* Integrated Controls */}
             <div className="flex items-center gap-1.5 pl-3 border-l border-[var(--zen-border)]">
+              {/* Global Command Palette Trigger Pill (Cmd/Ctrl + K) */}
+              <button
+                type="button"
+                onClick={openCommandPalette}
+                aria-label="Open Global Command Palette (Command or Control plus K)"
+                title="Search Archive, Strands, Courses & Simulators (Cmd/Ctrl + K)"
+                className="px-2.5 py-1 text-[10px] font-mono tracking-wider rounded border border-[var(--zen-border)] hover:border-[var(--zen-cyan)] text-[var(--zen-ink-muted)] hover:text-[var(--zen-snow)] bg-[var(--zen-card)] transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zen-cyan)]"
+              >
+                <svg
+                  className="w-3 h-3 text-[var(--zen-cyan)] shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <span className="hidden xl:inline">SEARCH</span>
+                <kbd className="px-1 py-0.2 text-[9px] rounded border border-[var(--zen-border)] bg-[var(--zen-void)] text-[var(--zen-cyan)] font-semibold">
+                  ⌘K
+                </kbd>
+              </button>
+
               {/* Study Plan & Stateless EG2 Sync Trigger */}
               <button
                 type="button"
@@ -623,7 +691,7 @@ export default function TopNav() {
                   rel="noopener noreferrer"
                   aria-label="Support Project Engram on Buy Me a Coffee"
                   title="Support on Buy Me a Coffee"
-                  className="p-1.5 rounded border border-[var(--zen-border)] hover:border-amber-400 text-[var(--zen-frost)] hover:text-amber-300 bg-[var(--zen-card)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zen-cyan)]"
+                  className="p-1.5 rounded border border-[var(--zen-border)] hover:border-amber-400 text-[var(--zen-frost)] hover:text-[var(--zen-status-warn)] bg-[var(--zen-card)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zen-cyan)]"
                 >
                   <svg
                     className="w-3.5 h-3.5"
@@ -647,6 +715,28 @@ export default function TopNav() {
 
           {/* Mobile & Tablet Action Bar */}
           <div className="lg:hidden flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              aria-label="Open Global Command Palette"
+              title="Search Archive (Cmd/Ctrl + K)"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded border border-[var(--zen-border)] hover:border-[var(--zen-cyan)] text-[var(--zen-cyan)] bg-[var(--zen-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zen-cyan)]"
+            >
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </button>
+
             <button
               type="button"
               onClick={openGuideModal}
@@ -779,7 +869,7 @@ export default function TopNav() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-0 top-[61px] bottom-0 overflow-y-auto z-30 p-6 bg-[var(--zen-void)]/98 backdrop-blur-2xl border-b border-[var(--zen-border)] flex flex-col gap-4 lg:hidden shadow-2xl"
+            className="fixed inset-x-0 top-[61px] bottom-0 overflow-y-auto z-[45] p-6 bg-[var(--zen-void)]/98 backdrop-blur-2xl border-b border-[var(--zen-border)] flex flex-col gap-4 lg:hidden shadow-2xl"
           >
             {[...leftLinks, ...rightLinks].map((link) => (
               <Link
@@ -842,7 +932,7 @@ export default function TopNav() {
                   href={BMC_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="col-span-2 min-h-[40px] px-3 py-2 text-[11px] font-mono rounded border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:border-amber-400 text-left flex items-center justify-between"
+                  className="col-span-2 min-h-[40px] px-3 py-2 text-[11px] font-mono rounded border border-amber-500/40 bg-amber-500/10 text-[var(--zen-status-warn)] hover:border-amber-400 text-left flex items-center justify-between"
                 >
                   <span className="flex items-center gap-2">
                     <svg
@@ -945,6 +1035,12 @@ export default function TopNav() {
         <ContributeHelpModal
           isOpen={helpOpen}
           onClose={() => setHelpOpen(false)}
+        />
+      )}
+      {cmdMounted && (
+        <CommandPalette
+          isOpen={cmdOpen}
+          onClose={() => setCmdOpen(false)}
         />
       )}
     </>
