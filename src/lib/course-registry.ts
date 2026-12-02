@@ -154,7 +154,7 @@ export const COURSE_REGISTRY: CourseInfo[] = [
     track: "Core CS",
     relatedCourses: ["CSARCH2", "CCPROG2", "CSNETWK", "NSSECU1"],
     defaultSimulators: ["cpu-scheduler", "page-replacement"],
-    count: 20,
+    count: 21,
     href: "/notes/CSOPESY",
     year: 3,
     yearLabel: "3rd Year",
