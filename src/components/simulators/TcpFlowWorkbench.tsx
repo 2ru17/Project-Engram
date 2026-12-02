@@ -198,7 +198,7 @@ export function TcpFlowWorkbench() {
                   onClick={() => setPacketLoss((p) => !p)}
                   className={`px-3 py-1 rounded text-xs font-mono border transition-all ${
                     packetLoss
-                      ? "border-rose-400 bg-rose-500/20 text-rose-300 font-bold"
+                      ? "border-rose-400 bg-rose-500/20 text-[var(--zen-status-err)] font-bold"
                       : "border-[var(--zen-border)] bg-[var(--zen-card)] text-[var(--zen-ink-muted)]"
                   }`}
                 >
@@ -220,16 +220,16 @@ export function TcpFlowWorkbench() {
                 let statusLabel = "Outside Window";
 
                 if (frame.status === "acked") {
-                  statusClasses = "bg-emerald-500/15 border-emerald-500/50 text-emerald-300";
+                  statusClasses = "bg-emerald-500/15 border-emerald-500/50 text-[var(--zen-status-ok)]";
                   statusLabel = "Sent & ACKed";
                 } else if (frame.status === "lost") {
-                  statusClasses = "bg-rose-500/20 border-rose-400 text-rose-300 animate-pulse";
+                  statusClasses = "bg-rose-500/20 border-rose-400 text-[var(--zen-status-err)] animate-pulse";
                   statusLabel = "DROPPED (RTO)";
                 } else if (frame.status === "in-flight") {
-                  statusClasses = "bg-cyan-500/20 border-cyan-400 text-cyan-300";
+                  statusClasses = "bg-cyan-500/20 border-cyan-400 text-[var(--zen-status-info)]";
                   statusLabel = "Sent / In-Flight";
                 } else if (frame.status === "usable") {
-                  statusClasses = "bg-amber-500/15 border-amber-400/50 text-amber-300";
+                  statusClasses = "bg-amber-500/15 border-amber-400/50 text-[var(--zen-status-warn)]";
                   statusLabel = "Usable in Window";
                 }
 

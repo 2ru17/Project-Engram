@@ -36,68 +36,44 @@ status: completed
 
 A successful security report effectively addresses two distinct reader personas:
 
-```text
-+-----------------------------------------------------------------------------------+
-|                           DUAL-AUDIENCE REPORT DESIGN                             |
-+-----------------------------------------------------------------------------------+
-|                                                                                   |
-|  [ AUDIENCE 1: EXECUTIVE LEADERSHIP (C-Suite, Directors, Board of Directors) ]   |
-|  - Core Question: "What is our business risk and financial/operational impact?"   |
-|  - Language: Plain business language, risk charts, heatmaps, budget implications  |
-|  - Content: Executive Summary, Overall Risk Posture, High-Level Roadmap           |
-|                                                                                   |
-|  [ AUDIENCE 2: TECHNICAL STAKEHOLDERS (Devs, Sysadmins, SecOps, DevOps) ]        |
-|  - Core Question: "Where is the bug, how was it exploited, and how do we fix it?" |
-|  - Language: Precise technical terminology, code snippets, network packets, CVEs  |
-|  - Content: Detailed Findings, PoC Reproduction Steps, Remediation Code Examples  |
-+-----------------------------------------------------------------------------------+
-```
+| Dimension | Executive Leadership (C-Suite, Directors, Board) | Technical Stakeholders (Devs, Sysadmins, SecOps, DevOps) |
+| :--- | :--- | :--- |
+| **Core Question** | "What is our business risk and financial/operational impact?" | "Where is the bug, how was it exploited, and how do we fix it?" |
+| **Language & Format** | Plain business language, risk charts, heatmaps, budget implications | Precise technical terminology, code snippets, network packets, CVEs |
+| **Primary Content** | Executive Summary, Overall Risk Posture, High-Level Roadmap | Detailed Findings, PoC Reproduction Steps, Remediation Code Examples |
 
 ### 2. Standard VAPT Report Architecture
 
 Industry-standard frameworks (PTES, NIST SP 800-115) recommend the following structural layout:
 
-```text
-1. Document Information & Non-Disclosure Notice
-2. Executive Summary
-   ├── 2.1 Engagement Overview & Context
-   ├── 2.2 Overall Security Posture & Scorecard
-   └── 2.3 Key Strengths & Critical Findings Summary
-3. Scope & Rules of Engagement (RoE)
-   ├── 3.1 In-Scope IP Addresses / Domains / Web Applications
-   └── 3.2 Out-of-Scope Assets & Operational Constraints
-4. Assessment Methodology & Frameworks (PTES, OWASP WSTG, OSSTMM)
-5. Vulnerability Severity Ratings Matrix (CVSS v3.1 Thresholds)
-6. Detailed Technical Findings (Structured Finding Anatomy)
-7. Prioritized Remediation Roadmap (Immediate, Medium-Term, Long-Term)
-8. Appendices (Raw Tool Outputs, Scan Logs, Terminology Glossary)
-```
+1. **Document Information & Non-Disclosure Notice**
+2. **Executive Summary**
+   - **2.1** Engagement Overview & Context
+   - **2.2** Overall Security Posture & Scorecard
+   - **2.3** Key Strengths & Critical Findings Summary
+3. **Scope & Rules of Engagement (RoE)**
+   - **3.1** In-Scope IP Addresses / Domains / Web Applications
+   - **3.2** Out-of-Scope Assets & Operational Constraints
+4. **Assessment Methodology & Frameworks** (PTES, OWASP WSTG, OSSTMM)
+5. **Vulnerability Severity Ratings Matrix** (CVSS v3.1 Thresholds)
+6. **Detailed Technical Findings** (Structured Finding Anatomy)
+7. **Prioritized Remediation Roadmap** (Immediate, Medium-Term, Long-Term)
+8. **Appendices** (Raw Tool Outputs, Scan Logs, Terminology Glossary)
 
 ## The 8-Point Anatomy of a Vulnerability Finding
 
 Every individual finding within the report must follow a deterministic, 8-component structure:
 
-```text
-+-----------------------------------------------------------------------------------+
-|                     8-POINT TECHNICAL FINDING ANATOMY                             |
-+-----------------------------------------------------------------------------------+
-|  1. UNIQUE FINDING ID & DESCRIPTIVE TITLE (e.g., FIND-01: SQL Injection)         |
-+-----------------------------------------------------------------------------------+
-|  2. SEVERITY RATING & CVSS v3.1 SCORE / VECTOR STRING                             |
-+-----------------------------------------------------------------------------------+
-|  3. VULNERABILITY CLASSIFICATION (CVE, CWE Taxonomy Identifiers)                 |
-+-----------------------------------------------------------------------------------+
-|  4. AFFECTED ASSET(S) (Exact Hostname, IP Address, Port, URL, Parameter)          |
-+-----------------------------------------------------------------------------------+
-|  5. TECHNICAL DESCRIPTION & ROOT CAUSE ANALYSIS                                   |
-+-----------------------------------------------------------------------------------+
-|  6. PROOF OF CONCEPT (PoC) & STEP-BY-STEP REPRODUCTION WALKTHROUGH                |
-+-----------------------------------------------------------------------------------+
-|  7. TECHNICAL & BUSINESS IMPACT EVALUATION                                        |
-+-----------------------------------------------------------------------------------+
-|  8. ACTIONABLE REMEDIATION GUIDANCE & CODE/CONFIG EXAMPLES                        |
-+-----------------------------------------------------------------------------------+
-```
+| # | Component | Required Details |
+| :--- | :--- | :--- |
+| **1** | **Unique Finding ID & Descriptive Title** | Unique identifier and clear title (e.g., `FIND-01: SQL Injection`) |
+| **2** | **Severity Rating & CVSS v3.1 Score / Vector String** | Qualitative severity rating, numeric base score, and vector string |
+| **3** | **Vulnerability Classification** | Standardized taxonomy identifiers (`CVE`, `CWE`) |
+| **4** | **Affected Asset(s)** | Exact hostname, IP address, port, URL, and vulnerable parameter |
+| **5** | **Technical Description & Root Cause Analysis** | Detailed technical explanation of the underlying flaw and root cause |
+| **6** | **Proof of Concept (PoC) & Reproduction Walkthrough** | Step-by-step reproduction instructions, payloads, and sanitized evidence |
+| **7** | **Technical & Business Impact Evaluation** | Security and business impact analysis across confidentiality, integrity, and availability |
+| **8** | **Actionable Remediation Guidance** | Concrete code or configuration examples resolving the vulnerability |
 
 ## Worked Vulnerability Finding Example
 

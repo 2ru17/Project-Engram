@@ -493,7 +493,7 @@ export function SortingVisualizerWorkbench() {
             onClick={() => setIsPlaying((p) => !p)}
             className={`px-3 py-1 rounded text-xs font-mono font-bold uppercase transition-all ${
               isPlaying
-                ? "bg-rose-500/20 border border-rose-400 text-rose-300"
+                ? "bg-rose-500/20 border border-rose-400 text-[var(--zen-status-err)]"
                 : "bg-[var(--zen-cyan)]/20 border border-[var(--zen-cyan)] text-[var(--zen-cyan)]"
             }`}
           >
@@ -590,16 +590,16 @@ export function SortingVisualizerWorkbench() {
 
             if (isPivot) {
               barColor = "bg-cyan-500/40 border-cyan-400";
-              textColor = "text-cyan-300 font-bold";
+              textColor = "text-[var(--zen-status-info)] font-bold";
             } else if (isSwapping) {
               barColor = "bg-rose-500/50 border-rose-400";
-              textColor = "text-rose-300 font-bold";
+              textColor = "text-[var(--zen-status-err)] font-bold";
             } else if (isComparing) {
               barColor = "bg-amber-500/40 border-amber-400";
-              textColor = "text-amber-300 font-bold";
+              textColor = "text-[var(--zen-status-warn)] font-bold";
             } else if (isSorted) {
               barColor = "bg-emerald-500/35 border-emerald-400";
-              textColor = "text-emerald-300";
+              textColor = "text-[var(--zen-status-ok)]";
             }
 
             return (
@@ -624,19 +624,19 @@ export function SortingVisualizerWorkbench() {
           <div className="flex flex-wrap gap-4">
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded bg-cyan-500/40 border border-cyan-400" />
-              <span className="text-cyan-300">Pivot</span>
+              <span className="text-[var(--zen-status-info)]">Pivot</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded bg-amber-500/40 border border-amber-400" />
-              <span className="text-amber-300">Comparing</span>
+              <span className="text-[var(--zen-status-warn)]">Comparing</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded bg-rose-500/50 border border-rose-400" />
-              <span className="text-rose-300">Swap / Write</span>
+              <span className="text-[var(--zen-status-err)]">Swap / Write</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded bg-emerald-500/35 border border-emerald-400" />
-              <span className="text-emerald-300">Sorted</span>
+              <span className="text-[var(--zen-status-ok)]">Sorted</span>
             </span>
           </div>
 
@@ -660,15 +660,15 @@ export function SortingVisualizerWorkbench() {
         </div>
         <div>
           <span className="text-[10px] text-[var(--zen-ink-muted)] uppercase block">BEST TIME</span>
-          <span className="text-emerald-300">{meta.best}</span>
+          <span className="text-[var(--zen-status-ok)]">{meta.best}</span>
         </div>
         <div>
           <span className="text-[10px] text-[var(--zen-ink-muted)] uppercase block">AVERAGE TIME</span>
-          <span className="text-cyan-300">{meta.avg}</span>
+          <span className="text-[var(--zen-status-info)]">{meta.avg}</span>
         </div>
         <div>
           <span className="text-[10px] text-[var(--zen-ink-muted)] uppercase block">WORST TIME</span>
-          <span className="text-rose-300">{meta.worst}</span>
+          <span className="text-[var(--zen-status-err)]">{meta.worst}</span>
         </div>
         <div>
           <span className="text-[10px] text-[var(--zen-ink-muted)] uppercase block">AUX SPACE</span>

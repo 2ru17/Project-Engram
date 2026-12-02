@@ -31,12 +31,15 @@ status: completed
 3. **Collaboration:** When multiple programmers work on the same project, a shared standard ensures the codebase looks cohesive.
 
 ### Common Guidelines in C **Meaningful Names:** Use descriptive names (`total_sales` instead of `ts`). **Consistent Bracing:** Choose a bracing style (e.g., K&R or Allman) and stick to it.
-  ```c
-  // K&R Style
-  if (condition) {
-      // code
-  }
-  ``` **Proper Indentation:** Use 4 spaces (or 1 tab) for each level of block nesting. **Comments:** Comment on *why* something is being done rather than *what* is being done, unless the what is highly complex. **Avoid Magic Numbers:** Use `#define` or `const` for raw numbers to give them context (e.g., `#define MAX_STUDENTS 50`).
+
+```c
+// K&R Style
+if (condition) {
+    // code
+}
+```
+
+**Proper Indentation:** Use 4 spaces (or 1 tab) for each level of block nesting. **Comments:** Comment on *why* something is being done rather than *what* is being done, unless the what is highly complex. **Avoid Magic Numbers:** Use `#define` or `const` for raw numbers to give them context (e.g., `#define MAX_STUDENTS 50`).
 
 ## Common Pitfalls
  Writing excessively clever or compact code that becomes impossible for others to read. Using inconsistent naming conventions (mixing `CamelCase`, `snake_case`, and `lowercase`). Over-commenting obvious code (e.g., `i++; // increments i by 1`).

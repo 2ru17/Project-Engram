@@ -40,38 +40,29 @@ status: completed
 
 A common misconception is equating an open port with a guaranteed default service. True enumeration inspects the underlying application protocol:
 
-```text
-PORT IDENTIFICATION (Scanning)          SERVICE ENUMERATION (Deep Analysis)
-+----------------------------+          +------------------------------------------------+
-| Port: 8080/tcp             |  ----->  | Daemon: Apache Tomcat/9.0.31                   |
-| State: OPEN                |          | App: Jenkins CI Automation Server v2.222.1     |
-| Default: HTTP-Proxy        |          | Auth: Basic Auth on /login; Unauth /script API |
-+----------------------------+          +------------------------------------------------+
+```mermaid
+flowchart LR
+    subgraph Scan["Port Identification (Scanning)"]
+        P["Port: 8080/tcp, State: OPEN, Default: HTTP-Proxy"]
+    end
+    subgraph Enum["Service Enumeration (Deep Analysis)"]
+        D["Daemon: Apache Tomcat/9.0.31"]
+        A["App: Jenkins CI Automation Server v2.222.1"]
+        Auth["Auth: Basic Auth on /login; Unauth /script API"]
+        D --> A --> Auth
+    end
+    P -->|"Deep Protocol Analysis"| D
 ```
 
 ### 2. Information Disclosure Vectors
 
 Web applications and network daemons frequently leak critical architectural details across multiple vectors:
 
-```text
-+-----------------------------------------------------------------------------------+
-|                        INFORMATION DISCLOSURE ENTRY POINTS                        |
-+-----------------------------------------------------------------------------------+
-|  1. HTTP Response Headers                                                         |
-|     - Server: Apache/2.4.41 (Ubuntu)                                              |
-|     - X-Powered-By: PHP/7.4.3, Express, ASP.NET                                   |
-|     - Set-Cookie: JSESSIONID, PHPSESSID, Laravel_Session                          |
-+-----------------------------------------------------------------------------------+
-|  2. Unlinked & Hidden Web Artifacts                                               |
-|     - robots.txt / sitemap.xml (explicitly lists sensitive disallowed paths)      |
-|     - Backup files (.bak, .old, .zip, .sql) left in web root                      |
-|     - Configuration files (.env, web.config, .git/HEAD repository leaks)          |
-+-----------------------------------------------------------------------------------+
-|  3. Verbose Error Pages & Debug Interfaces                                        |
-|     - Unhandled exception stack traces showing file paths (/var/www/html/app.py)  |
-|     - Exposed debug portals (Werkzeug debugger, Spring Boot Actuator /env)        |
-+-----------------------------------------------------------------------------------+
-```
+| Entry Point Vector | Concrete Examples & Leaked Artifacts |
+| :--- | :--- |
+| **1. HTTP Response Headers** | `Server: Apache/2.4.41 (Ubuntu)`, `X-Powered-By: PHP/7.4.3, Express, ASP.NET`, `Set-Cookie: JSESSIONID, PHPSESSID, Laravel_Session` |
+| **2. Unlinked & Hidden Web Artifacts** | `robots.txt` / `sitemap.xml` (explicitly lists sensitive disallowed paths), leftover backup files (`.bak`, `.old`, `.zip`, `.sql`), configuration/repo leaks (`.env`, `web.config`, `.git/HEAD`) |
+| **3. Verbose Error Pages & Debug Interfaces** | Unhandled exception stack traces exposing filesystem paths (`/var/www/html/app.py`), exposed debug portals (Werkzeug debugger, Spring Boot Actuator `/env`) |
 
 ### 3. Web Content Discovery Theory & Wordlist Selection
 

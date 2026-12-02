@@ -283,7 +283,7 @@ export function RelationalNormalizationWorkbench() {
                 </span>
                 <button
                   onClick={() => handleDeleteFd(i)}
-                  className="text-[var(--zen-ink-muted)] hover:text-red-400 text-xs px-1"
+                  className="text-[var(--zen-ink-muted)] hover:text-[var(--zen-status-err)] text-xs px-1"
                   title="Delete FD"
                 >
                   x
@@ -425,8 +425,8 @@ export function RelationalNormalizationWorkbench() {
             <span
               className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
                 violates2NF.length === 0
-                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400"
-                  : "bg-rose-500/20 text-rose-300 border border-rose-400"
+                  ? "bg-emerald-500/20 text-[var(--zen-status-ok)] border border-emerald-400"
+                  : "bg-rose-500/20 text-[var(--zen-status-err)] border border-rose-400"
               }`}
             >
               {violates2NF.length === 0 ? "SATISFIED" : "VIOLATED"}
@@ -436,7 +436,7 @@ export function RelationalNormalizationWorkbench() {
             Rule: No non-prime attribute may depend on a proper subset of any candidate key.
           </p>
           {violates2NF.length > 0 && (
-            <div className="pt-1 text-[10px] text-rose-300">
+            <div className="pt-1 text-[10px] text-[var(--zen-status-err)]">
               {violates2NF.map((v, i) => (
                 <div key={i}>&bull; {v}</div>
               ))}
@@ -450,8 +450,8 @@ export function RelationalNormalizationWorkbench() {
             <span
               className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
                 violates3NF.length === 0
-                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400"
-                  : "bg-rose-500/20 text-rose-300 border border-rose-400"
+                  ? "bg-emerald-500/20 text-[var(--zen-status-ok)] border border-emerald-400"
+                  : "bg-rose-500/20 text-[var(--zen-status-err)] border border-rose-400"
               }`}
             >
               {violates3NF.length === 0 ? "SATISFIED" : "VIOLATED"}
@@ -461,7 +461,7 @@ export function RelationalNormalizationWorkbench() {
             Rule: For every non-trivial X &rarr; A, either X is a superkey or A is a prime attribute.
           </p>
           {violates3NF.length > 0 && (
-            <div className="pt-1 text-[10px] text-rose-300">
+            <div className="pt-1 text-[10px] text-[var(--zen-status-err)]">
               {violates3NF.map((v, i) => (
                 <div key={i}>&bull; {v}</div>
               ))}
@@ -475,8 +475,8 @@ export function RelationalNormalizationWorkbench() {
             <span
               className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
                 violatesBCNF.length === 0
-                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400"
-                  : "bg-rose-500/20 text-rose-300 border border-rose-400"
+                  ? "bg-emerald-500/20 text-[var(--zen-status-ok)] border border-emerald-400"
+                  : "bg-rose-500/20 text-[var(--zen-status-err)] border border-rose-400"
               }`}
             >
               {violatesBCNF.length === 0 ? "SATISFIED" : "VIOLATED"}
@@ -486,7 +486,7 @@ export function RelationalNormalizationWorkbench() {
             Rule: For every non-trivial X &rarr; A, determinant X must strictly be a superkey.
           </p>
           {violatesBCNF.length > 0 && (
-            <div className="pt-1 text-[10px] text-rose-300">
+            <div className="pt-1 text-[10px] text-[var(--zen-status-err)]">
               {violatesBCNF.map((v, i) => (
                 <div key={i}>&bull; {v}</div>
               ))}

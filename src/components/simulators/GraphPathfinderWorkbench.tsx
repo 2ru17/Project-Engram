@@ -242,7 +242,7 @@ export function GraphPathfinderWorkbench() {
               aria-label="Target node"
               value={targetNode}
               onChange={(e) => setTargetNode(e.target.value)}
-              className="px-2 py-1 rounded border border-[var(--zen-border)] bg-[var(--zen-void)] text-emerald-400 font-bold text-xs"
+              className="px-2 py-1 rounded border border-[var(--zen-border)] bg-[var(--zen-void)] text-[var(--zen-status-ok)] font-bold text-xs"
             >
               {NODES.map((n) => (
                 <option key={n.id} value={n.id}>
@@ -400,7 +400,7 @@ export function GraphPathfinderWorkbench() {
           <span className="text-[10px] font-mono text-[var(--zen-ink-muted)] uppercase block">
             Target Node
           </span>
-          <span className="text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">Node {targetNode}</span>
+          <span className="text-sm font-mono font-bold text-emerald-700 dark:text-[var(--zen-status-ok)]">Node {targetNode}</span>
         </div>
         <div className="p-3 rounded-lg border border-[var(--zen-border)] bg-[var(--zen-void)]/60 text-center">
           <span className="text-[10px] font-mono text-[var(--zen-ink-muted)] uppercase block">
@@ -521,7 +521,7 @@ export function GraphPathfinderWorkbench() {
                 />
                 <button
                   onClick={() => handleDeleteEdge(e.from, e.to)}
-                  className="text-[var(--zen-ink-muted)] hover:text-red-400 text-xs px-1"
+                  className="text-[var(--zen-ink-muted)] hover:text-[var(--zen-status-err)] text-xs px-1"
                   title="Delete edge"
                 >
                   x

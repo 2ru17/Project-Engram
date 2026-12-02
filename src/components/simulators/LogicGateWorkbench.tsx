@@ -117,8 +117,8 @@ export function LogicGateWorkbench() {
               <div
                 className={`w-14 py-3 font-mono text-sm font-bold rounded-lg border text-center transition-all ${
                   output === 1
-                    ? "border-emerald-500 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.35)]"
-                    : "border-red-500/50 bg-red-500/15 text-red-700 dark:text-red-400"
+                    ? "border-emerald-500 bg-emerald-500/20 text-emerald-700 dark:text-[var(--zen-status-ok)] shadow-[0_0_15px_rgba(16,185,129,0.35)]"
+                    : "border-red-500/50 bg-red-500/15 text-red-700 dark:text-[var(--zen-status-err)]"
                 }`}
               >
                 Q = {output}
@@ -164,8 +164,8 @@ export function LogicGateWorkbench() {
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
                           row.out === 1
-                            ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40"
-                            : "bg-red-500/20 text-red-700 dark:text-red-400 border border-red-500/40"
+                            ? "bg-emerald-500/20 text-emerald-700 dark:text-[var(--zen-status-ok)] border border-emerald-500/40"
+                            : "bg-red-500/20 text-red-700 dark:text-[var(--zen-status-err)] border border-red-500/40"
                         }`}
                       >
                         {row.out}

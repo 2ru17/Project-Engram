@@ -353,8 +353,8 @@ export function AvalancheCryptoWorkbench() {
               onClick={() => setWeakMode((w) => !w)}
               className={`px-3 py-1 rounded border font-mono text-xs transition-all ${
                 weakMode
-                  ? "border-rose-400 bg-rose-500/20 text-rose-200 font-bold"
-                  : "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                  ? "border-rose-400 bg-rose-500/20 text-[var(--zen-status-err)] font-bold"
+                  : "border-emerald-400/50 bg-emerald-500/15 text-[var(--zen-status-ok)]"
               }`}
             >
               {weakMode ? "MixColumns: DISABLED (WEAK)" : "MixColumns: ENABLED"}
@@ -367,7 +367,7 @@ export function AvalancheCryptoWorkbench() {
               <span>8x8 STATE DIFF HEATMAP (CLICK ANY BIT CELL TO MOVE 1-BIT INPUT PERTURBATION)</span>
               <span className="text-[var(--zen-cyan)]">{avalanchePct}% FLIPPED</span>
             </div>
-            <div className="grid grid-cols-8 gap-1.5">
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
               {currentRound.aBits.map((bitA, idx) => {
                 const bitB = currentRound.bBits[idx];
                 const isFlippedOut = bitA !== bitB;
@@ -382,7 +382,7 @@ export function AvalancheCryptoWorkbench() {
                       isInputPerturbation
                         ? "ring-2 ring-[var(--zen-amber)] border-[var(--zen-cyan)] bg-[var(--zen-cyan)]/25 text-[var(--zen-snow)] font-bold"
                         : isFlippedOut
-                        ? "border-rose-400/70 bg-rose-500/20 text-rose-200 font-bold"
+                        ? "border-rose-400/70 bg-rose-500/20 text-[var(--zen-status-err)] font-bold"
                         : "border-[var(--zen-border)] bg-[var(--zen-midnight)]/60 text-[var(--zen-ink-muted)]"
                     }`}
                   >
@@ -457,7 +457,7 @@ export function AvalancheCryptoWorkbench() {
                 max={primeP - 2}
                 value={bobB}
                 onChange={(e) => setBobB(Math.max(2, parseInt(e.target.value, 10) || 2))}
-                className="w-full px-2 py-1.5 rounded border border-[var(--zen-border)] bg-[var(--zen-midnight)] text-emerald-300 font-bold"
+                className="w-full px-2 py-1.5 rounded border border-[var(--zen-border)] bg-[var(--zen-midnight)] text-[var(--zen-status-ok)] font-bold"
               />
             </div>
           </div>
@@ -467,24 +467,24 @@ export function AvalancheCryptoWorkbench() {
               <div className="text-[10px] text-[var(--zen-cyan)] font-bold">ALICE TERMINAL</div>
               <div>Secret a = {aliceA}</div>
               <div>Public A = {genG}^{aliceA} mod {primeP} = <strong>{pubAlice}</strong></div>
-              <div className="text-emerald-300 font-bold">S = {pubBob}^{aliceA} mod {primeP} = {sharedAlice}</div>
+              <div className="text-[var(--zen-status-ok)] font-bold">S = {pubBob}^{aliceA} mod {primeP} = {sharedAlice}</div>
             </div>
             <div className="p-3 rounded border border-[var(--zen-border)] bg-[var(--zen-midnight)]/80 space-y-1 text-center flex flex-col justify-center">
-              <div className="text-[10px] text-amber-300 font-bold">INSECURE PUBLIC CHANNEL</div>
+              <div className="text-[10px] text-[var(--zen-status-warn)] font-bold">INSECURE PUBLIC CHANNEL</div>
               <div>Observed: p={primeP}, g={genG}</div>
               <div>Wire -&gt; A = {pubAlice}, B = {pubBob}</div>
             </div>
             <div className="p-3 rounded border border-emerald-500/40 bg-emerald-500/10 space-y-1">
-              <div className="text-[10px] text-emerald-300 font-bold">BOB TERMINAL</div>
+              <div className="text-[10px] text-[var(--zen-status-ok)] font-bold">BOB TERMINAL</div>
               <div>Secret b = {bobB}</div>
               <div>Public B = {genG}^{bobB} mod {primeP} = <strong>{pubBob}</strong></div>
-              <div className="text-emerald-300 font-bold">S = {pubAlice}^{bobB} mod {primeP} = {sharedBob}</div>
+              <div className="text-[var(--zen-status-ok)] font-bold">S = {pubAlice}^{bobB} mod {primeP} = {sharedBob}</div>
             </div>
           </div>
         </div>
       )}
 
-      <div className="mt-4 p-3 rounded-lg border border-amber-500/30 bg-amber-500/5 font-mono text-[11px] text-amber-300/90">
+      <div className="mt-4 p-3 rounded-lg border border-amber-500/30 bg-amber-500/5 font-mono text-[11px] text-[var(--zen-status-warn)]">
         PEDAGOGICAL NOTICE: The 64-bit SPN toy block cipher and small-prime Diffie-Hellman group shown here are reduced-scale learning models. Production systems require AES-256-GCM / ChaCha20-Poly1305 and ECDHE (X25519) or ≥ 2048-bit safe primes with CSPRNG nonces.
       </div>
     </SimulatorWorkbenchShell>

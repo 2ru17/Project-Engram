@@ -204,15 +204,15 @@ export function FloatingPointWorkbench() {
         <div className="flex flex-wrap gap-4 text-xs font-mono mb-2">
           <div className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded bg-purple-500/30 border border-purple-400" />
-            <span className="text-purple-300">Sign [31] (1 bit)</span>
+            <span className="text-[var(--zen-status-purple)]">Sign [31] (1 bit)</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded bg-cyan-500/30 border border-cyan-400" />
-            <span className="text-cyan-300">Biased Exponent [30:23] (8 bits)</span>
+            <span className="text-[var(--zen-status-info)]">Biased Exponent [30:23] (8 bits)</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded bg-emerald-500/30 border border-emerald-400" />
-            <span className="text-emerald-300">Fraction / Mantissa [22:0] (23 bits)</span>
+            <span className="text-[var(--zen-status-ok)]">Fraction / Mantissa [22:0] (23 bits)</span>
           </div>
         </div>
 
@@ -227,11 +227,11 @@ export function FloatingPointWorkbench() {
             const isSign = idx === 0;
             const isExp = idx >= 1 && idx <= 8;
 
-            let colorClasses = "bg-emerald-500/10 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/30";
+            let colorClasses = "bg-emerald-500/10 border-emerald-500/40 text-[var(--zen-status-ok)] hover:bg-emerald-500/30";
             if (isSign) {
-              colorClasses = "bg-purple-500/15 border-purple-400 text-purple-300 hover:bg-purple-500/35";
+              colorClasses = "bg-purple-500/15 border-purple-400 text-[var(--zen-status-purple)] hover:bg-purple-500/35";
             } else if (isExp) {
-              colorClasses = "bg-cyan-500/15 border-cyan-400 text-cyan-300 hover:bg-cyan-500/35";
+              colorClasses = "bg-cyan-500/15 border-cyan-400 text-[var(--zen-status-info)] hover:bg-cyan-500/35";
             }
 
             return (
@@ -258,7 +258,7 @@ export function FloatingPointWorkbench() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="p-3 rounded border border-[var(--zen-border)] bg-[var(--zen-card)]">
-            <span className="text-[10px] text-purple-300 block uppercase">1. SIGN COMPONENT (S)</span>
+            <span className="text-[10px] text-[var(--zen-status-purple)] block uppercase">1. SIGN COMPONENT (S)</span>
             <div className="text-sm font-bold text-[var(--zen-snow)] mt-1">
               S = {signBit} ({signBit === 1 ? "-1 negative" : "+1 positive"})
             </div>
@@ -268,7 +268,7 @@ export function FloatingPointWorkbench() {
           </div>
 
           <div className="p-3 rounded border border-[var(--zen-border)] bg-[var(--zen-card)]">
-            <span className="text-[10px] text-cyan-300 block uppercase">2. BIASED EXPONENT (E)</span>
+            <span className="text-[10px] text-[var(--zen-status-info)] block uppercase">2. BIASED EXPONENT (E)</span>
             <div className="text-sm font-bold text-[var(--zen-snow)] mt-1">
               E = {rawExponent} (Bias = 127)
             </div>
@@ -281,7 +281,7 @@ export function FloatingPointWorkbench() {
           </div>
 
           <div className="p-3 rounded border border-[var(--zen-border)] bg-[var(--zen-card)]">
-            <span className="text-[10px] text-emerald-300 block uppercase">3. SIGNIFICAND (1.M or 0.M)</span>
+            <span className="text-[10px] text-[var(--zen-status-ok)] block uppercase">3. SIGNIFICAND (1.M or 0.M)</span>
             <div className="text-sm font-bold text-[var(--zen-snow)] mt-1">
               {isZeroExponent ? "0 (Subnormal)" : "1 (Implicit leading 1)"} + {fractionValue.toFixed(6)}
             </div>

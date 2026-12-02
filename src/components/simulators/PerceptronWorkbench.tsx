@@ -266,7 +266,7 @@ export function PerceptronWorkbench() {
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full border border-amber-400 border-dashed" />
-                <span className="text-amber-300">Misclassified</span>
+                <span className="text-[var(--zen-status-warn)]">Misclassified</span>
               </span>
             </div>
             <div className="text-[var(--zen-cyan)] font-bold">Accuracy: {accuracy}%</div>
@@ -381,19 +381,19 @@ export function PerceptronWorkbench() {
             <div className="grid grid-cols-2 gap-2 text-center">
               <div className="p-2 rounded bg-[var(--zen-card)] border border-[var(--zen-border)]">
                 <span className="text-[9px] text-[var(--zen-ink-muted)] block">TRUE POSITIVE (TP)</span>
-                <span className="text-sm font-bold text-emerald-300">{tp}</span>
+                <span className="text-sm font-bold text-[var(--zen-status-ok)]">{tp}</span>
               </div>
               <div className="p-2 rounded bg-[var(--zen-card)] border border-[var(--zen-border)]">
                 <span className="text-[9px] text-[var(--zen-ink-muted)] block">FALSE POSITIVE (FP)</span>
-                <span className="text-sm font-bold text-rose-300">{fp}</span>
+                <span className="text-sm font-bold text-[var(--zen-status-err)]">{fp}</span>
               </div>
               <div className="p-2 rounded bg-[var(--zen-card)] border border-[var(--zen-border)]">
                 <span className="text-[9px] text-[var(--zen-ink-muted)] block">FALSE NEGATIVE (FN)</span>
-                <span className="text-sm font-bold text-rose-300">{fn}</span>
+                <span className="text-sm font-bold text-[var(--zen-status-err)]">{fn}</span>
               </div>
               <div className="p-2 rounded bg-[var(--zen-card)] border border-[var(--zen-border)]">
                 <span className="text-[9px] text-[var(--zen-ink-muted)] block">TRUE NEGATIVE (TN)</span>
-                <span className="text-sm font-bold text-emerald-300">{tn}</span>
+                <span className="text-sm font-bold text-[var(--zen-status-ok)]">{tn}</span>
               </div>
             </div>
           </div>

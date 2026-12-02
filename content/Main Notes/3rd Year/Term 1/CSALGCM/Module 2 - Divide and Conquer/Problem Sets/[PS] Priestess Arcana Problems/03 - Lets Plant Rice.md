@@ -116,22 +116,21 @@ sigma(x) = 1 / (1 + exp(-k * (x - 0.5)))
 
 The sigmoid maps $x$ strictly into $(0, 1)$:
 
-```text
-sigma(x) for k=3, centered at x=0.5:
+**Sampled $\sigma(x)$ values for $k = 3$ (centered at $x = 0.5$):**
 
-1.0 |                                           *****
-    |                                      *****
-    |                                 *****
-0.5 |                        **********
-    |                   *****
-    |              *****
-    |         *****
-0.0 |*****
-    +---+---+---+---+---+---+---+---+---+---+---
-      0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0
-                          ^
-                          Always = 0.5 here, regardless of k
-```
+| $x$ | $\sigma(x) = \frac{1}{1 + e^{-3(x - 0.5)}}$ | Curve Behavior |
+| :--- | :--- | :--- |
+| $0.0$ | $0.1824$ | Lower tail near $0$ |
+| $0.1$ | $0.2315$ | Gradual rise |
+| $0.2$ | $0.2891$ | Gradual rise |
+| $0.3$ | $0.3543$ | Approaching inflection region |
+| $0.4$ | $0.4256$ | Steep transition |
+| $0.5$ | $0.5000$ | **Symmetry center** $(0.5, 0.5)$ for any $k$ |
+| $0.6$ | $0.5744$ | Steep transition ($\sigma(0.6) = 1 - \sigma(0.4)$) |
+| $0.7$ | $0.6457$ | Mirror of $x = 0.3$ ($\sigma(0.7) = 1 - \sigma(0.3)$) |
+| $0.8$ | $0.7109$ | Mirror of $x = 0.2$ |
+| $0.9$ | $0.7685$ | Mirror of $x = 0.1$ |
+| $1.0$ | $0.8176$ | Upper tail near $1$ ($\sigma(1.0) = 1 - \sigma(0.0)$) |
 
 Key facts:
 - At $x = 0.5$, $\sigma(0.5) = 0.5$ regardless of $k$.
@@ -160,21 +159,16 @@ rate(x) = 1 - sigma(x)^a + d
 - Therefore `rate(x)` is **monotone non-increasing** on $[0, 1]$.
 - The $+d$ term shifts the entire curve vertically.
 
-```text
-rate(x) shape (d=-0.1206, k=2.9930, a=4.0577):
+**Sampled $\text{rate}(x)$ curve for $d = -0.1206$, $k = 2.9930$, $a = 4.0577$:**
 
-HIGH  0.878 |* (x=0.0, empty paddy — high evaporation)
-            | *
-            |  *
-            |   *
-target 0.712|------*--- <- we want THIS x (answer ~ 0.698)
-            |       *
-            |        *
-            |         *
-LOW   0.439 |          * (x=1.0, full paddy — lower evaporation)
-            +----------->
-              0         1
-```
+| Water Level $x$ | $\text{rate}(x) = 1 - \sigma(x)^a + d$ | Interpretation |
+| :--- | :--- | :--- |
+| $0.0$ | $0.878$ | **HIGH** — empty paddy (high evaporation) |
+| $0.25$ | $0.869$ | Slowly decreasing from maximum |
+| $0.5$ | $0.819$ | Inflection of $\sigma(x)$; steeper drop begins |
+| $\approx 0.698$ | $0.712$ | **Target** ($s = 0.7119$, exact root $x \approx 0.697785$) |
+| $0.85$ | $0.584$ | Continuing monotone decrease |
+| $1.0$ | $0.439$ | **LOW** — full paddy (lower evaporation) |
 
 ---
 

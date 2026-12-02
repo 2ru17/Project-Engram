@@ -395,9 +395,9 @@ export function AutomataTapeWorkbench() {
           <span
             className={
               current.status === "ACCEPTED"
-                ? "text-emerald-400 font-bold"
+                ? "text-[var(--zen-status-ok)] font-bold"
                 : current.status === "REJECTED"
-                ? "text-rose-400 font-bold"
+                ? "text-[var(--zen-status-err)] font-bold"
                 : "text-[var(--zen-cyan)]"
             }
           >

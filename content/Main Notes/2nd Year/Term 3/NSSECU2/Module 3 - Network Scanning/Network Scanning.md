@@ -42,22 +42,11 @@ status: completed
 
 Before committing time to scan 65,535 ports per host, practitioners execute host discovery sweeps across target CIDR blocks:
 
-```text
-+-----------------------------------------------------------------------------------+
-|                            HOST DISCOVERY METHODOLOGIES                           |
-+-----------------------------------------------------------------------------------+
-|  1. Local Ethernet / Layer 2: ARP Ping (-PR)                                      |
-|     -> Broadcasts ARP requests; cannot be blocked by OS firewalls on local LAN.   |
-+-----------------------------------------------------------------------------------+
-|  2. Layer 3 / ICMP Ping Sweep (-sn -PE -PP -PM)                                   |
-|     -> Sends ICMP Echo Requests (Type 8), Timestamp Requests, or Netmask Requests |
-|     -> Frequently filtered by modern enterprise perimeter firewalls.              |
-+-----------------------------------------------------------------------------------+
-|  3. Layer 4 / TCP & UDP Probes (-PS, -PA, -PU)                                    |
-|     -> Sends TCP SYN to port 80/443 (-PS) or TCP ACK to port 80 (-PA)             |
-|     -> Bypasses pure ICMP blocks by eliciting TCP RST or SYN/ACK responses.       |
-+-----------------------------------------------------------------------------------+
-```
+| Methodology & Layer | Nmap Flags | Mechanics & Operational Characteristics |
+| :--- | :--- | :--- |
+| **Local Ethernet / Layer 2: ARP Ping** | `-PR` | Broadcasts ARP requests; cannot be blocked by OS firewalls on the local LAN |
+| **Layer 3: ICMP Ping Sweep** | `-sn -PE -PP -PM` | Sends ICMP Echo Requests (Type 8), Timestamp, or Netmask Requests; frequently filtered by modern enterprise perimeter firewalls |
+| **Layer 4: TCP & UDP Probes** | `-PS`, `-PA`, `-PU` | Sends TCP SYN (`-PS`) or TCP ACK (`-PA`) to port 80/443 (or UDP probes `-PU`); bypasses pure ICMP blocks by eliciting TCP RST or SYN/ACK responses |
 
 ### 2. TCP Port Scanning Packet Dynamics
 

@@ -107,7 +107,7 @@ export function AppSecSanitizerWorkbench() {
         </div>
         <div className="flex items-center gap-1.5 font-mono text-xs">
           <span className="text-[var(--zen-ink-muted)]">STANDARD:</span>
-          <span className="px-2 py-0.5 rounded border border-rose-500/40 bg-rose-500/20 text-rose-300 font-bold">
+          <span className="px-2 py-0.5 rounded border border-rose-500/40 bg-rose-500/20 text-[var(--zen-status-err)] font-bold">
             OWASP TOP 10 (A03: Injection)
           </span>
         </div>
@@ -142,14 +142,14 @@ export function AppSecSanitizerWorkbench() {
           <label htmlFor={customPayloadInputId} className="text-[10px] uppercase text-[var(--zen-ink-muted)] block">
             INTERACTIVE ATTACK PAYLOAD INPUT
           </label>
-          <span className="text-[10px] text-rose-400 font-bold uppercase">UNTRUSTED USER INPUT</span>
+          <span className="text-[10px] text-[var(--zen-status-err)] font-bold uppercase">UNTRUSTED USER INPUT</span>
         </div>
         <input
           id={customPayloadInputId}
           type="text"
           value={customPayload}
           onChange={(e) => setCustomPayload(e.target.value)}
-          className="w-full bg-[var(--zen-card)] border border-[var(--zen-border)] rounded px-3 py-2 text-sm text-rose-300 font-bold focus:outline-none focus:border-[var(--zen-cyan)]"
+          className="w-full bg-[var(--zen-card)] border border-[var(--zen-border)] rounded px-3 py-2 text-sm text-[var(--zen-status-err)] font-bold focus:outline-none focus:border-[var(--zen-cyan)]"
         />
         <div className="text-[11px] text-[var(--zen-ink-muted)]">
           Target Execution Context: <code className="text-[var(--zen-snow)]">{preset.targetContext}</code>
@@ -161,23 +161,23 @@ export function AppSecSanitizerWorkbench() {
         {/* Vulnerable Pipeline */}
         <div className="p-4 rounded-lg border border-rose-500/40 bg-rose-500/5 space-y-3 font-mono text-xs">
           <div className="flex items-center justify-between border-b border-rose-500/30 pb-2">
-            <span className="text-xs font-bold text-rose-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-[var(--zen-status-err)] uppercase tracking-wider">
               VULNERABLE EXECUTION PATH
             </span>
-            <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold">
+            <span className="px-2 py-0.5 rounded bg-rose-500/20 text-[var(--zen-status-err)] text-[10px] font-bold">
               UNSANITIZED
             </span>
           </div>
 
           <div>
             <span className="text-[10px] text-[var(--zen-ink-muted)] uppercase block mb-1">Interpolated Query / Command:</span>
-            <div className="p-2.5 rounded bg-[var(--zen-void)] border border-rose-500/30 text-rose-200 overflow-x-auto whitespace-pre-wrap">
+            <div className="p-2.5 rounded bg-[var(--zen-void)] border border-rose-500/30 text-[var(--zen-status-err)] overflow-x-auto whitespace-pre-wrap">
               {preset.targetContext.replace("{PAYLOAD}", customPayload)}
             </div>
           </div>
 
           <div className="pt-2 border-t border-rose-500/20">
-            <span className="text-[10px] text-rose-400 uppercase block font-bold mb-1">Simulated Exploit Outcome:</span>
+            <span className="text-[10px] text-[var(--zen-status-err)] uppercase block font-bold mb-1">Simulated Exploit Outcome:</span>
             <p className="text-[11px] text-[var(--zen-snow)]/90 font-sans leading-relaxed">
               {preset.vulnerableOutcome}
             </p>
@@ -187,23 +187,23 @@ export function AppSecSanitizerWorkbench() {
         {/* Hardened Defense Pipeline */}
         <div className="p-4 rounded-lg border border-emerald-500/40 bg-emerald-500/5 space-y-3 font-mono text-xs">
           <div className="flex items-center justify-between border-b border-emerald-500/30 pb-2">
-            <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-[var(--zen-status-ok)] uppercase tracking-wider">
               HARDENED DEFENSIVE PIPELINE
             </span>
-            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-[var(--zen-status-ok)] text-[10px] font-bold">
               PARAMETERIZED & ESCAPED
             </span>
           </div>
 
           <div>
             <span className="text-[10px] text-[var(--zen-ink-muted)] uppercase block mb-1">Sanitized Representation:</span>
-            <div className="p-2.5 rounded bg-[var(--zen-void)] border border-emerald-500/30 text-emerald-200 overflow-x-auto whitespace-pre-wrap">
+            <div className="p-2.5 rounded bg-[var(--zen-void)] border border-emerald-500/30 text-[var(--zen-status-ok)] overflow-x-auto whitespace-pre-wrap">
               {preset.category === "xss" ? encodeHtml(customPayload) : `[Bound Parameter $1]: "${customPayload}"`}
             </div>
           </div>
 
           <div className="pt-2 border-t border-emerald-500/20">
-            <span className="text-[10px] text-emerald-400 uppercase block font-bold mb-1">Defensive Countermeasure:</span>
+            <span className="text-[10px] text-[var(--zen-status-ok)] uppercase block font-bold mb-1">Defensive Countermeasure:</span>
             <p className="text-[11px] text-[var(--zen-snow)]/90 font-sans leading-relaxed">
               {preset.hardenedOutcome}
             </p>

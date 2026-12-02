@@ -309,7 +309,7 @@ export function ProcessSchedulerWorkbench() {
           <button
             onClick={addProcess}
             disabled={processes.length >= 8}
-            className="px-3 py-1 text-xs font-mono rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-semibold"
+            className="px-3 py-1 text-xs font-mono rounded border border-emerald-500/40 bg-emerald-500/10 text-[var(--zen-status-ok)] hover:bg-emerald-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-semibold"
           >
             + Add Process
           </button>
@@ -381,7 +381,7 @@ export function ProcessSchedulerWorkbench() {
           <span className="text-[10px] font-mono text-[var(--zen-ink-muted)] uppercase block">
             Avg Waiting Time
           </span>
-          <span className="text-lg font-mono font-bold text-emerald-700 dark:text-emerald-400">
+          <span className="text-lg font-mono font-bold text-emerald-700 dark:text-[var(--zen-status-ok)]">
             {avgWaiting}ms
           </span>
         </div>
@@ -397,7 +397,7 @@ export function ProcessSchedulerWorkbench() {
           <span className="text-[10px] font-mono text-[var(--zen-ink-muted)] uppercase block">
             Total Elapsed
           </span>
-          <span className="text-lg font-mono font-bold text-amber-700 dark:text-amber-400">
+          <span className="text-lg font-mono font-bold text-amber-700 dark:text-[var(--zen-status-warn)]">
             {totalTime}ms
           </span>
         </div>
@@ -414,7 +414,7 @@ export function ProcessSchedulerWorkbench() {
               <th className="p-2.5">Priority</th>
               <th className="p-2.5">Completion (CT)</th>
               <th className="p-2.5 text-[var(--zen-cyan)]">Turnaround (TAT)</th>
-              <th className="p-2.5 text-emerald-700 dark:text-emerald-400">Waiting (WT)</th>
+              <th className="p-2.5 text-emerald-700 dark:text-[var(--zen-status-ok)]">Waiting (WT)</th>
               <th className="p-2.5 text-right pr-3">Actions</th>
             </tr>
           </thead>
@@ -466,12 +466,12 @@ export function ProcessSchedulerWorkbench() {
                   </td>
                   <td className="p-2.5">{s.finish}ms</td>
                   <td className="p-2.5 font-bold text-[var(--zen-cyan)]">{s.turnaround}ms</td>
-                  <td className="p-2.5 font-bold text-emerald-700 dark:text-emerald-400">{s.waiting}ms</td>
+                  <td className="p-2.5 font-bold text-emerald-700 dark:text-[var(--zen-status-ok)]">{s.waiting}ms</td>
                   <td className="p-2 text-right pr-3">
                     <button
                       onClick={() => removeProcess(p.id)}
                       disabled={processes.length <= 2}
-                      className="px-2 py-0.5 rounded text-[10px] border border-red-500/30 text-red-400 hover:bg-red-500/10 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                      className="px-2 py-0.5 rounded text-[10px] border border-red-500/30 text-[var(--zen-status-err)] hover:bg-red-500/10 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                       title="Remove process"
                     >
                       Delete

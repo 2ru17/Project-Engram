@@ -93,7 +93,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ja" suppressHydrationWarning className="font-sans">
+    <html lang="en" suppressHydrationWarning className="font-sans">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -136,7 +136,7 @@ export default function RootLayout({
               jobTitle: "Computer Science & Security Scholar",
               url: SITE_URL,
               sameAs: ["https://github.com/2ru17"],
-            }),
+            }).replace(/</g, "\\u003c"),
           }}
         />
         <ThemeProvider>

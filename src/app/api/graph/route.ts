@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { getVaultIndex } from "@/lib/vault-index";
 import { COURSE_REGISTRY, getCourseInfo, type StarDomainId } from "@/lib/course-registry";
+import {
+  STRAND_REGISTRY,
+  slugifyStrandSegment,
+  type StrandResource,
+  type StrandStatus,
+} from "@/lib/strands";
 
 export const dynamic = "force-static";
 
@@ -8,8 +14,14 @@ export interface GraphNodePayload {
   id: string;
   name: string;
   subtitle?: string;
-  tier: "sun" | "star" | "satellite" | "hub";
+  tier: "sun" | "star" | "strand" | "strand-category" | "satellite" | "hub";
+  kind?: "core" | "academic" | "strand";
   courseCode?: string;
+  strandId?: string;
+  strandSlug?: string;
+  strandStatus?: StrandStatus;
+  categoryName?: string;
+  resources?: StrandResource[];
   domain?: StarDomainId;
   domainLabel?: string;
   track?: string;
@@ -35,7 +47,15 @@ export interface GraphNodePayload {
 export interface GraphLinkPayload {
   source: string;
   target: string;
-  kind: "solar" | "constellation" | "orbital" | "wikilink";
+  kind:
+    | "solar"
+    | "constellation"
+    | "orbital"
+    | "wikilink"
+    | "strand-solar"
+    | "strand-solar-muted"
+    | "strand-category"
+    | "strand-orbital";
 }
 
 export async function GET() {
@@ -58,39 +78,57 @@ export async function GET() {
     links.push({ source, target, kind });
   };
 
-  // 1. Central Core Node: COMPUTER SCIENCE // SINGULARITY pinned at (0, 0)
+  // 1. Central Core Hub: Computer Science pinned at (0, 0)
   const sunId = "sun:computer-science";
   nodes.push({
     id: sunId,
-    name: "COMPUTER SCIENCE // SINGULARITY",
-    subtitle: "Core Academic Discipline // Event Horizon",
+    name: "Computer Science",
+    subtitle: "Core Discipline // Engram Knowledge Graph",
     tier: "sun",
+    kind: "core",
     group: 0,
     path: "/notes?view=directory",
     excerpt:
-      "The gravitational core of Project Engram uniting Systems & Architecture, Algorithms & Theory, Networks & Cybersecurity, and Software Engineering across Core CS, NIS, and ST tracks.",
+      "The root hub of Project Engram uniting Systems & Architecture, Algorithms & Theory, Networks & Cybersecurity, Software Engineering, and non-year Special Strands.",
     noteCount: index.notes.length,
     fx: 0,
     fy: 0,
   });
   nodeIds.add(sunId);
 
-  // Count actual notes per course
+  // Count actual academic notes per course & strand notes per strand/category
   const notesPerCourse = new Map<string, number>();
+  const notesPerStrand = new Map<string, number>();
+  const notesPerStrandCategory = new Map<string, number>();
+
   for (const note of index.notes) {
-    notesPerCourse.set(
-      note.courseCode,
-      (notesPerCourse.get(note.courseCode) || 0) + 1
-    );
+    if (note.kind === "strand" && note.strandSlug) {
+      notesPerStrand.set(
+        note.strandSlug,
+        (notesPerStrand.get(note.strandSlug) || 0) + 1
+      );
+      if (note.categorySlug) {
+        const catKey = `${note.strandSlug}:::${note.categorySlug}`;
+        notesPerStrandCategory.set(
+          catKey,
+          (notesPerStrandCategory.get(catKey) || 0) + 1
+        );
+      }
+    } else {
+      notesPerCourse.set(
+        note.courseCode,
+        (notesPerCourse.get(note.courseCode) || 0) + 1
+      );
+    }
   }
 
-  // Merge COURSE_REGISTRY with any newly added course folders in the vault
+  // Merge COURSE_REGISTRY with any newly added academic course folders in the vault
   const allCourseCodes = new Set<string>([
     ...COURSE_REGISTRY.map((c) => c.code.toUpperCase()),
     ...index.courses.keys(),
   ]);
 
-  // 2. Course Stars (Orbiting the Central CS Sun & interconnected via Constellation Bridges)
+  // 2. Academic Course Stars (Orbiting the Computer Science Root Hub)
   for (const code of allCourseCodes) {
     const info = getCourseInfo(code);
     const noteCount = notesPerCourse.get(code) ?? info?.count ?? 0;
@@ -104,6 +142,7 @@ export async function GET() {
       name: code,
       subtitle: info?.name || code,
       tier: "star",
+      kind: "academic",
       courseCode: code,
       domain,
       domainLabel: info?.categoryLabel || "Computer Science",
@@ -120,7 +159,7 @@ export async function GET() {
     });
     nodeIds.add(starId);
 
-    // Connect every Course Star to the Central CS Sun
+    // Connect every Academic Course Star to the Computer Science Root Hub
     addLink(sunId, starId, "solar");
   }
 
@@ -136,10 +175,140 @@ export async function GET() {
     }
   }
 
-  // 3. Topic / Note Satellites (Orbiting their parent Course Star)
+  // 2b. Special Strand Stars & Category Nodes (3-Tier Constellation anchored to Computer Science)
+  const strandNodeByKey = new Map<string, string>();
+  const strandCategoryNodeByKey = new Map<string, string>();
+
+  for (const strand of STRAND_REGISTRY) {
+    const strandNodeId = `strand:${strand.slug}`;
+    const strandNoteCount = notesPerStrand.get(strand.slug) || 0;
+    const isComingSoon = strand.status === "coming-soon";
+
+    nodes.push({
+      id: strandNodeId,
+      name: strand.shortTitle,
+      subtitle: isComingSoon
+        ? `COMING SOON · ${strand.domain} Strand`
+        : `${strand.title} · ${strand.categories.length} Categories`,
+      tier: "strand",
+      kind: "strand",
+      strandId: strand.id,
+      strandSlug: strand.slug,
+      strandStatus: strand.status,
+      resources: strand.resources,
+      domain: strand.domainId,
+      domainLabel: strand.domain,
+      track: "Special Strand",
+      group: 3,
+      path: isComingSoon ? "" : strand.href,
+      excerpt: strand.desc,
+      noteCount: strandNoteCount,
+    });
+    nodeIds.add(strandNodeId);
+    strandNodeByKey.set(strand.slug, strandNodeId);
+    strandNodeByKey.set(strand.id.toLowerCase(), strandNodeId);
+    strandNodeByKey.set(strand.title.toLowerCase(), strandNodeId);
+
+    // Anchor Special Strand directly to Computer Science root hub
+    addLink(
+      sunId,
+      strandNodeId,
+      isComingSoon ? "strand-solar-muted" : "strand-solar"
+    );
+
+    if (isComingSoon) continue;
+
+    // Register Tier-2 Category Nodes under active Strand Star
+    for (const cat of strand.categories) {
+      const catNodeId = `strand-cat:${strand.slug}:${cat.slug}`;
+      const catNoteCount =
+        notesPerStrandCategory.get(`${strand.slug}:::${cat.slug}`) || 0;
+
+      nodes.push({
+        id: catNodeId,
+        name: cat.name,
+        subtitle: `${strand.shortTitle} Category · ${catNoteCount} ${
+          catNoteCount === 1 ? "note" : "notes"
+        }`,
+        tier: "strand-category",
+        kind: "strand",
+        strandId: strand.id,
+        strandSlug: strand.slug,
+        strandStatus: strand.status,
+        categoryName: cat.name,
+        domain: strand.domainId,
+        domainLabel: strand.domain,
+        track: strand.shortTitle,
+        group: 4,
+        path: `/notes/strands/${strand.slug}/${cat.slug}`,
+        excerpt: `${cat.name} playbooks, techniques, and monographs inside the ${strand.title} Special Strand.`,
+        noteCount: catNoteCount,
+      });
+      nodeIds.add(catNodeId);
+      strandCategoryNodeByKey.set(cat.name.toLowerCase(), catNodeId);
+      strandCategoryNodeByKey.set(cat.slug, catNodeId);
+
+      // Anchor Category Node to its parent Strand Star
+      addLink(strandNodeId, catNodeId, "strand-category");
+    }
+  }
+
+  // 3. Topic / Note Satellites (Orbiting their parent Course Star or Strand Category Node)
   const pendingWikilinks: { sourceNoteId: string; rawTarget: string }[] = [];
 
   for (const note of index.notes) {
+    if (note.kind === "strand" && note.strandSlug) {
+      const parentStrandId = `strand:${note.strandSlug}`;
+      const parentCatId = note.categorySlug
+        ? `strand-cat:${note.strandSlug}:${note.categorySlug}`
+        : undefined;
+      const strandObj = STRAND_REGISTRY.find((s) => s.slug === note.strandSlug);
+      const domain: StarDomainId = strandObj?.domainId || "security";
+
+      nodes.push({
+        id: note.id,
+        name: note.name,
+        subtitle: `${note.strand || note.courseCode}${
+          note.category ? ` / ${note.category}` : ""
+        } · ${note.estimatedMinutes} min read`,
+        tier: "satellite",
+        kind: "strand",
+        courseCode: note.courseCode,
+        strandId: note.strand || note.courseCode,
+        strandSlug: note.strandSlug,
+        strandStatus: strandObj?.status || "active",
+        categoryName: note.category,
+        domain,
+        domainLabel: strandObj?.domain || "Security",
+        track: "Special Strand",
+        group: 5,
+        path: note.canonicalUrl,
+        excerpt: note.excerpt,
+        estimatedMinutes: note.estimatedMinutes,
+        isUtility: note.isUtility,
+        isReviewer: /^\[REV\]/i.test(note.name),
+        tags: note.tags.slice(0, 8),
+        prevTopic: note.prevTopic,
+        nextTopic: note.nextTopic,
+        wikilinks: note.wikilinks.slice(0, 12),
+      });
+      nodeIds.add(note.id);
+
+      if (parentCatId && nodeIds.has(parentCatId)) {
+        addLink(parentCatId, note.id, "strand-orbital");
+      } else if (nodeIds.has(parentStrandId)) {
+        addLink(parentStrandId, note.id, "strand-orbital");
+      } else {
+        addLink(sunId, note.id, "strand-orbital");
+      }
+
+      for (const target of note.wikilinks) {
+        pendingWikilinks.push({ sourceNoteId: note.id, rawTarget: target });
+      }
+      continue;
+    }
+
+    // Academic Note Satellite
     const info = getCourseInfo(note.courseCode);
     const domain: StarDomainId = info?.category || "systems";
     const parentStarId = `star:${note.courseCode.toLowerCase()}`;
@@ -156,6 +325,7 @@ export async function GET() {
       name: note.name,
       subtitle: `${note.courseCode} · ${note.estimatedMinutes} min read`,
       tier: "satellite",
+      kind: "academic",
       courseCode: note.courseCode,
       domain,
       domainLabel: info?.categoryLabel || "Computer Science",
@@ -188,7 +358,7 @@ export async function GET() {
     }
   }
 
-  // 4. Resolve Wikilinks across notes and stars
+  // 4. Resolve Wikilinks across notes, academic course stars, strand stars, and strand categories
   for (const { sourceNoteId, rawTarget } of pendingWikilinks) {
     const lower = rawTarget.toLowerCase().trim();
     if (!lower) continue;
@@ -201,6 +371,22 @@ export async function GET() {
     const asCourseStar = `star:${lower}`;
     if (nodeIds.has(asCourseStar)) {
       addLink(sourceNoteId, asCourseStar, "wikilink");
+      continue;
+    }
+
+    const asStrand =
+      strandNodeByKey.get(lower) ||
+      strandNodeByKey.get(slugifyStrandSegment(lower));
+    if (asStrand && nodeIds.has(asStrand)) {
+      addLink(sourceNoteId, asStrand, "wikilink");
+      continue;
+    }
+
+    const asStrandCategory =
+      strandCategoryNodeByKey.get(lower) ||
+      strandCategoryNodeByKey.get(slugifyStrandSegment(lower));
+    if (asStrandCategory && nodeIds.has(asStrandCategory)) {
+      addLink(sourceNoteId, asStrandCategory, "wikilink");
       continue;
     }
 

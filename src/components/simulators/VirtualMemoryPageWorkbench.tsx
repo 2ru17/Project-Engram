@@ -293,7 +293,7 @@ export function VirtualMemoryPageWorkbench() {
                 key={slot}
                 className={`p-2 rounded border ${
                   entry && current?.tlbHit && entry.page === current.page
-                    ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
+                    ? "border-emerald-400 bg-emerald-500/15 text-[var(--zen-status-ok)]"
                     : "border-[var(--zen-border)] bg-[var(--zen-midnight)]/60 text-[var(--zen-snow)]"
                 }`}
               >
@@ -324,8 +324,8 @@ export function VirtualMemoryPageWorkbench() {
                 className={`px-2.5 py-1.5 rounded border flex items-center justify-between text-[11px] ${
                   isActiveTarget
                     ? current?.pageFault
-                      ? "border-rose-400 bg-rose-500/15 text-rose-200 font-bold"
-                      : "border-emerald-400 bg-emerald-500/15 text-emerald-200 font-bold"
+                      ? "border-rose-400 bg-rose-500/15 text-[var(--zen-status-err)] font-bold"
+                      : "border-emerald-400 bg-emerald-500/15 text-[var(--zen-status-ok)] font-bold"
                     : "border-[var(--zen-border)] bg-[var(--zen-card)] text-[var(--zen-snow)]"
                 }`}
               >
@@ -508,8 +508,8 @@ export function VirtualMemoryPageWorkbench() {
                       className={`p-2 ${isCurrent ? "bg-[var(--zen-cyan)]/10 font-bold" : ""} ${
                         touchedHere && idx <= clampedStep
                           ? s.pageFault
-                            ? "text-rose-300"
-                            : "text-emerald-300"
+                            ? "text-[var(--zen-status-err)]"
+                            : "text-[var(--zen-status-ok)]"
                           : "text-[var(--zen-frost)]"
                       }`}
                     >
@@ -527,10 +527,10 @@ export function VirtualMemoryPageWorkbench() {
                     <span
                       className={
                         s.pageFault
-                          ? "text-rose-400"
+                          ? "text-[var(--zen-status-err)]"
                           : s.tlbHit
                           ? "text-[var(--zen-cyan)]"
-                          : "text-emerald-400"
+                          : "text-[var(--zen-status-ok)]"
                       }
                     >
                       {s.pageFault ? "FAULT" : s.tlbHit ? "TLB" : "HIT"}

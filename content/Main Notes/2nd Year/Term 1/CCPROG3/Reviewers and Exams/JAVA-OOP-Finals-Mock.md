@@ -224,14 +224,12 @@ _Analyze the diagrams and answer the questions._
 
 **Diagram A:**
 
-```text
-+---------------------+
-|      Account        |
-+---------------------+
-| - balance : double  |
-+---------------------+
-| + deposit(a: double)|
-+---------------------+
+```mermaid
+classDiagram
+    class Account {
+        -double balance
+        +deposit(double a)
+    }
 ```
 
 31. **What is the visibility of the `balance` attribute?**
@@ -248,8 +246,9 @@ _Analyze the diagrams and answer the questions._
 
 **Diagram B:**
 
-```text
-[Team] <*>(consists of)---- [Player]
+```mermaid
+classDiagram
+    Team *-- Player : consists of
 ```
 
 _(Note: The diamond is filled/solid)_
@@ -268,8 +267,9 @@ _(Note: The diamond is filled/solid)_
 
 **Diagram C:**
 
-```text
-[Department] <>(has)---- [Teacher]
+```mermaid
+classDiagram
+    Department o-- Teacher : has
 ```
 
 _(Note: The diamond is empty/hollow)_
@@ -288,13 +288,9 @@ _(Note: The diamond is empty/hollow)_
 
 **Diagram D:**
 
-```text
-      [Vehicle]
-         ^
-         |
-     (extends)
-         |
-       [Car]
+```mermaid
+classDiagram
+    Vehicle <|-- Car : extends
 ```
 
 _(Note: Solid line with closed, empty arrow pointing to Vehicle)_
@@ -313,14 +309,12 @@ _(Note: Solid line with closed, empty arrow pointing to Vehicle)_
 
 **Diagram E:**
 
-```text
-   <<interface>>
-    [Playable]
-         ^
-         |
-    (implements)
-         |
-      [Guitar]
+```mermaid
+classDiagram
+    class Playable {
+        <<interface>>
+    }
+    Playable <|.. Guitar : implements
 ```
 
 _(Note: Dashed line with closed, empty arrow pointing to Playable)_
@@ -339,8 +333,9 @@ _(Note: Dashed line with closed, empty arrow pointing to Playable)_
 
 **Diagram F (Multiplicity):**
 
-```text
-[Order] "1" ---- "0..*" [Item]
+```mermaid
+classDiagram
+    Order "1" -- "0..*" Item
 ```
 
 41. **How many `Item` objects can be associated with one `Order`?**

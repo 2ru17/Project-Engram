@@ -194,7 +194,7 @@ export function CryptoCipherWorkbench() {
               onChange={(e) => setVigenereKey(e.target.value)}
               className="w-full px-3 py-1.5 rounded border border-[var(--zen-border)] bg-[var(--zen-midnight)] font-mono text-xs text-[var(--zen-snow)] mb-3"
             />
-            <div className="p-3 rounded bg-[var(--zen-midnight)] border border-[var(--zen-border)] font-mono text-sm font-bold text-amber-700 dark:text-amber-400 break-all">
+            <div className="p-3 rounded bg-[var(--zen-midnight)] border border-[var(--zen-border)] font-mono text-sm font-bold text-amber-700 dark:text-[var(--zen-status-warn)] break-all">
               {vigenereCiphertext}
             </div>
           </div>
@@ -234,7 +234,7 @@ export function CryptoCipherWorkbench() {
                 </label>
                 <span
                   className={`text-[9px] font-mono px-1 rounded ${
-                    isPPrime ? "text-emerald-400 bg-emerald-500/10" : "text-red-400 bg-red-500/10"
+                    isPPrime ? "text-[var(--zen-status-ok)] bg-emerald-500/10" : "text-[var(--zen-status-err)] bg-red-500/10"
                   }`}
                 >
                   {isPPrime ? "Prime" : "Not Prime"}
@@ -275,7 +275,7 @@ export function CryptoCipherWorkbench() {
                 </label>
                 <span
                   className={`text-[9px] font-mono px-1 rounded ${
-                    isQPrime ? "text-emerald-400 bg-emerald-500/10" : "text-red-400 bg-red-500/10"
+                    isQPrime ? "text-[var(--zen-status-ok)] bg-emerald-500/10" : "text-[var(--zen-status-err)] bg-red-500/10"
                   }`}
                 >
                   {isQPrime ? "Prime" : "Not Prime"}
@@ -326,7 +326,7 @@ export function CryptoCipherWorkbench() {
           </div>
 
           {!arePrimesValid && (
-            <div className="p-2.5 rounded bg-red-500/10 border border-red-500/30 text-red-400 font-mono text-xs">
+            <div className="p-2.5 rounded bg-red-500/10 border border-red-500/30 text-[var(--zen-status-err)] font-mono text-xs">
               Warning: Both p and q must be distinct prime integers for valid RSA key derivation.
             </div>
           )}
@@ -335,7 +335,7 @@ export function CryptoCipherWorkbench() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
             <div className="p-2.5 rounded bg-[var(--zen-midnight)] border border-[var(--zen-border)]">
               <span className="text-[10px] text-[var(--zen-ink-muted)] block">Modulus n = p*q</span>
-              <span className="text-sm font-bold text-amber-700 dark:text-amber-400">{n}</span>
+              <span className="text-sm font-bold text-amber-700 dark:text-[var(--zen-status-warn)]">{n}</span>
             </div>
             <div className="p-2.5 rounded bg-[var(--zen-midnight)] border border-[var(--zen-border)]">
               <span className="text-[10px] text-[var(--zen-ink-muted)] block">Totient phi(n)</span>
@@ -343,7 +343,7 @@ export function CryptoCipherWorkbench() {
             </div>
             <div className="p-2.5 rounded bg-[var(--zen-midnight)] border border-[var(--zen-border)]">
               <span className="text-[10px] text-[var(--zen-ink-muted)] block">Public Key (e, n)</span>
-              <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
+              <span className="text-sm font-bold text-emerald-700 dark:text-[var(--zen-status-ok)]">
                 ({eVal}, {n})
               </span>
             </div>
@@ -361,7 +361,7 @@ export function CryptoCipherWorkbench() {
               <span className="text-[10px] text-[var(--zen-ink-muted)] uppercase block mb-1">
                 Encryption: C = M^e mod n
               </span>
-              <div className="text-sm font-bold text-amber-700 dark:text-amber-400">
+              <div className="text-sm font-bold text-amber-700 dark:text-[var(--zen-status-warn)]">
                 C = {validMsg}^{eVal} mod {n} = {ciphertextRSA}
               </div>
             </div>
@@ -369,7 +369,7 @@ export function CryptoCipherWorkbench() {
               <span className="text-[10px] text-[var(--zen-ink-muted)] uppercase block mb-1">
                 Decryption Verification: M = C^d mod n
               </span>
-              <div className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
+              <div className="text-sm font-bold text-emerald-700 dark:text-[var(--zen-status-ok)]">
                 M = {ciphertextRSA}^{dVal} mod {n} = {decryptedRSA}{" "}
                 {decryptedRSA === validMsg ? "(Verified)" : "(Mismatch)"}
               </div>
@@ -378,7 +378,7 @@ export function CryptoCipherWorkbench() {
         </div>
       )}
 
-      <div className="mt-4 p-3 rounded-lg border border-amber-500/30 bg-amber-500/5 font-mono text-[11px] text-amber-300/90">
+      <div className="mt-4 p-3 rounded-lg border border-amber-500/30 bg-amber-500/5 font-mono text-[11px] text-[var(--zen-status-warn)]">
         PEDAGOGICAL NOTICE: Classical Caesar/Vigenère ciphers and small-prime RSA demonstrations are educational visualizations only. Production encryption requires AES-256-GCM, RSA-OAEP (≥ 2048-bit), or X25519/Ed25519 backed by a CSPRNG.
       </div>
     </div>

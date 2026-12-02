@@ -2,8 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { getSimulatorsForCourse } from "@/lib/simulator-registry";
-import { SimulatorRenderer } from "./SimulatorRenderer";
+import { SimulatorWorkbenchSkeleton } from "@/components/ui/Skeleton";
+
+const SimulatorRenderer = dynamic(
+  () => import("./SimulatorRenderer").then((m) => m.SimulatorRenderer),
+  { ssr: false, loading: () => <SimulatorWorkbenchSkeleton /> }
+);
 
 interface CourseSimulatorDockProps {
   courseCode: string;
@@ -55,7 +61,7 @@ export function CourseSimulatorDock({ courseCode }: CourseSimulatorDockProps) {
           )}
 
           <Link
-            href={`/simulators?id=${currentSim.id}`}
+            href={`/simulators?sim=${currentSim.id}`}
             className="px-2.5 py-1 rounded border border-[var(--zen-border)] font-mono text-[10px] uppercase text-[var(--zen-ink-muted)] hover:text-[var(--zen-snow)] hover:border-[var(--zen-cyan)] transition-colors flex items-center gap-1"
             title="Open in dedicated Fullscreen Studio"
           >

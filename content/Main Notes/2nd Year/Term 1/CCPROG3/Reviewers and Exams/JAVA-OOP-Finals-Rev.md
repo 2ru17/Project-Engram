@@ -162,19 +162,17 @@ Standard for documenting Java code.
 
 **Class Diagram Representation:**
 
-```text
-+---------------------------------------+
-|               Student                 |
-+---------------------------------------+
-| - name : String                       |
-| - id : int                            |
-| # gpa : double                        |
-+---------------------------------------+
-| + Student(name: String, id: int)      |
-| + getName() : String                  |
-| + setName(name: String) : void        |
-| ~ updateInternal() : void             |
-+---------------------------------------+
+```mermaid
+classDiagram
+    class Student {
+        -String name
+        -int id
+        #double gpa
+        +Student(String name, int id)
+        +getName() String
+        +setName(String name) void
+        ~updateInternal() void
+    }
 ```
  **Analysis Guide:**
 **Visibility Symbols:**
@@ -208,22 +206,17 @@ Usually a local variable in a method.
 
 **Relationship Diagram Representation:**
 
-```text
-[Driver] ----(drives)----> [Car]
-   ^
-   | Association (Arrow)
-   | "Driver uses Car"
-
-[Library] <>(stores)---- [Book]
-   ^
-   | Aggregation (Empty Diamond at Library)
-   | "Library has Books (but Books can exist elsewhere)"
-
-[House] <*>(consists of)---- [Room]
-   ^
-   | Composition (Filled Diamond at House)
-   | "House owns Rooms (Rooms die with House)"
+```mermaid
+classDiagram
+    Driver --> Car : drives
+    Library o-- Book : stores
+    House *-- Room : consists of
 ```
+
+- **Association (Arrow `-->`):** Driver uses Car
+- **Aggregation (Empty Diamond `o--` at Library):** Library has Books (but Books can exist elsewhere)
+- **Composition (Filled Diamond `*--` at House):** House owns Rooms (Rooms die with House)
+
  **Multiplicity Guide:**
 `1` : Exactly one.
 `0..1` : Zero or one (Optional).
@@ -351,17 +344,17 @@ Mechanism where a `Subclass` (Child) acquires properties/methods of a `Superclas
 
 **Inheritance Diagram Representation:**
 
-```text
-      [Animal]
-     /        \
-    /          \
-(extends)    (extends)
-  /              \
-[Dog]           [Cat]
-
-Details:
-[Animal] -> +makeSound()
-[Dog]    -> +makeSound() (Overrides Parent)
+```mermaid
+classDiagram
+    class Animal {
+        +makeSound()
+    }
+    class Dog {
+        +makeSound()
+    }
+    class Cat
+    Animal <|-- Dog : extends
+    Animal <|-- Cat : extends
 ```
  **Analysis Guide:**
 **Solid line with closed, empty arrow (`<|--`):** Inheritance. Points to the Parent.
@@ -410,14 +403,22 @@ _Use when:_ Unrelated classes share a capability (e.g., `Bird` and `Airplane` bo
 
 **Abstraction Diagram Representation:**
 
-```text
-   <<abstract>>                  <<interface>>
-    [Shape]                       [Drawable]
-   +getArea()*                      +draw()
-       ^                               ^
-       | (extends)                     | (implements)
-       |                               |
-       +-----------[Circle]------------+
+```mermaid
+classDiagram
+    class Shape {
+        <<abstract>>
+        +getArea()*
+    }
+    class Drawable {
+        <<interface>>
+        +draw()
+    }
+    class Circle {
+        +getArea()
+        +draw()
+    }
+    Shape <|-- Circle : extends
+    Drawable <|.. Circle : implements
 ```
  **Analysis Guide:**
 `<<abstract>>` or italics: Abstract class/method.

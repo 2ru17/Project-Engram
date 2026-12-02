@@ -417,7 +417,7 @@ export function ProbabilityStudioWorkbench() {
           ) : (
             <>
               <span>k = 0</span>
-              <span className="text-emerald-400 font-bold">Green bar = Selected Target k</span>
+              <span className="text-[var(--zen-status-ok)] font-bold">Green bar = Selected Target k</span>
               <span>Higher k values</span>
             </>
           )}
@@ -436,7 +436,7 @@ export function ProbabilityStudioWorkbench() {
           <span className="text-[10px] text-[var(--zen-ink-muted)] uppercase block mb-1">
             Cumulative Probability Interval
           </span>
-          <span className="text-sm font-bold text-emerald-400">{cumulativeResult}</span>
+          <span className="text-sm font-bold text-[var(--zen-status-ok)]">{cumulativeResult}</span>
         </div>
       </div>
 

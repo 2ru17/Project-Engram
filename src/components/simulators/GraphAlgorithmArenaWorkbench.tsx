@@ -369,7 +369,7 @@ export function GraphAlgorithmArenaWorkbench() {
         </div>
         <div className="flex flex-wrap gap-1.5">
           {current.frontier.length === 0 ? (
-            <span className="text-[10px] text-[var(--zen-ink-dim)]">Empty</span>
+            <span className="text-[10px] text-[var(--zen-ink-muted)]">Empty</span>
           ) : (
             current.frontier.slice(0, 6).map((item, idx) => (
               <span
@@ -500,7 +500,7 @@ export function GraphAlgorithmArenaWorkbench() {
               setTarget(e.target.value);
               setStepIdx(0);
             }}
-            className="px-2 py-1 rounded border border-[var(--zen-border)] bg-[var(--zen-midnight)] text-emerald-300 font-bold"
+            className="px-2 py-1 rounded border border-[var(--zen-border)] bg-[var(--zen-midnight)] text-[var(--zen-status-ok)] font-bold"
           >
             {ARENA_NODES.map((n) => (
               <option key={n.id} value={n.id}>

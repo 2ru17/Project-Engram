@@ -24,11 +24,12 @@ function SimulatorStudioContent() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const urlParamId = searchParams.get("id") || searchParams.get("sim");
+  const urlParamId = searchParams.get("sim") || searchParams.get("id");
   const selectedSim = useMemo(() => resolveSimulator(urlParamId), [urlParamId]);
   const [activeDomain, setActiveDomain] = useState<string>("all");
   const [activeCourse, setActiveCourse] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const simButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const allCourseCodes = useMemo(
     () => Array.from(new Set(SIMULATOR_LIST.flatMap((s) => s.courses))).sort(),
@@ -57,10 +58,19 @@ function SimulatorStudioContent() {
 
   const handleSelectSim = useCallback(
     (sim: SimulatorMeta) => {
-      router.replace(`/simulators?id=${sim.id}`, { scroll: false });
+      router.replace(`/simulators?sim=${sim.id}`, { scroll: false });
     },
     [router]
   );
+
+  // Scroll deep-linked simulator button into view inside the workbench sidebar list
+  useEffect(() => {
+    if (!urlParamId) return;
+    const btn = simButtonRefs.current[selectedSim.id];
+    if (btn && typeof btn.scrollIntoView === "function") {
+      btn.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [urlParamId, selectedSim.id]);
 
   const filteredSims = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -177,6 +187,9 @@ function SimulatorStudioContent() {
               return (
                 <button
                   key={sim.id}
+                  ref={(el) => {
+                    simButtonRefs.current[sim.id] = el;
+                  }}
                   type="button"
                   onClick={() => handleSelectSim(sim)}
                   className={`w-full text-left p-3.5 rounded-xl border transition-all universe-card flex flex-col gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zen-cyan)] ${

@@ -13,6 +13,7 @@ export interface DirectoryItemEntry {
   name: string;
   isDir: boolean;
   path: string;
+  count?: number;
 }
 
 interface CourseDirectoryFilterProps {
@@ -41,10 +42,15 @@ export default function CourseDirectoryFilter({
   }, [items, tier]);
 
   const completedInCourseCount = useMemo(() => {
-    const prefix = `/notes/${courseCode.toUpperCase()}/`;
-    return completedNotes.filter((u) =>
-      u.toUpperCase().startsWith(prefix)
-    ).length;
+    const coursePrefix = `/notes/${courseCode.toUpperCase()}/`;
+    const strandPrefix = `/notes/strands/${courseCode.toLowerCase()}/`;
+    return completedNotes.filter((u) => {
+      const upper = u.toUpperCase();
+      return (
+        upper.startsWith(coursePrefix) ||
+        u.toLowerCase().startsWith(strandPrefix)
+      );
+    }).length;
   }, [completedNotes, courseCode]);
 
   return (
@@ -130,6 +136,11 @@ export default function CourseDirectoryFilter({
               </Link>
 
               <div className="flex items-center gap-2 shrink-0">
+                {item.isDir && typeof item.count === "number" && (
+                  <span className="px-2 py-0.5 text-[9px] font-mono tracking-wider rounded border border-[var(--zen-border)] text-[var(--zen-ink-muted)] uppercase">
+                    {item.count} {item.count === 1 ? "NOTE" : "NOTES"}
+                  </span>
+                )}
                 {!item.isDir && (
                   <button
                     onClick={() => toggleNoteCompleted(item.path, item.name)}

@@ -10,6 +10,7 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import { resolveVaultSlug } from "@/lib/vault-index";
 import { getCourseInfo } from "@/lib/course-registry";
+import { slugifyStrandSegment } from "@/lib/strands";
 import { parseMCQSection } from "@/lib/mcq-parser";
 
 const execFileAsync = promisify(execFile);
@@ -36,10 +37,11 @@ export async function generateMetadata({
     resolved.kind === "virtual"
       ? `Structural Virtual Concept Hub connecting relational records in Project Engram for ${title}.`
       : resolved.kind === "directory"
-      ? getCourseInfo(resolved.courseCode)?.desc ||
-        `Course directory and module index in Project Engram for ${title}.`
+      ? (resolved.strandInfo?.desc ||
+        getCourseInfo(resolved.courseCode)?.desc ||
+        `Directory and module index in Project Engram for ${title}.`)
       : resolved.note?.excerpt ||
-        `Curated academic monograph and study reference in Project Engram for ${title}.`;
+        `Curated technical monograph and study reference in Project Engram for ${title}.`;
 
   const canonicalPath = `/notes/${resolved.canonicalSlugArray
     .map(encodeURIComponent)
@@ -69,7 +71,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: `${title} | PROJECT ENGRAM`,
       description,
-      images: ["/opengraph-image"],
+      images: ["/twitter-image"],
     },
   };
 }
@@ -98,6 +100,9 @@ export default async function NotePage({
 
   let fileContent = "";
   let lastUpdated: string | null = null;
+  let wordCount: number | undefined;
+  let estimatedMinutes: number | undefined;
+  let noteStatus: string | undefined;
   const toc: { text: string; depth: number; slug: string }[] = [];
 
   if (resolved.kind === "note") {
@@ -130,6 +135,22 @@ export default async function NotePage({
       fileContent,
       resolved.canonicalSlugArray.join("/")
     );
+
+    if (resolved.note) {
+      wordCount = resolved.note.wordCount;
+      estimatedMinutes = resolved.note.estimatedMinutes;
+      noteStatus = resolved.note.frontmatter?.status || "completed";
+    } else {
+      const plain = articleContent
+        .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "")
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/[#>*_`[\]()]/g, " ")
+        .trim();
+      const computedWords = plain ? plain.split(/\s+/).filter(Boolean).length : 0;
+      wordCount = computedWords;
+      estimatedMinutes = Math.max(1, Math.ceil(computedWords / 220));
+      noteStatus = "completed";
+    }
     const slugger = new GithubSlugger();
     const lines = articleContent.split("\n");
     let inCodeBlock = false;
@@ -170,6 +191,27 @@ export default async function NotePage({
     resolved.kind === "directory" || resolved.kind === "note"
       ? getCourseInfo(resolved.courseCode)
       : undefined;
+  const strandMeta =
+    resolved.kind === "directory" || resolved.kind === "note"
+      ? resolved.strandInfo
+      : undefined;
+
+  const strandSlug =
+    (resolved.kind === "directory" || resolved.kind === "note") && resolved.isStrand
+      ? resolved.strandInfo?.slug ||
+        (resolved.kind === "note" ? resolved.note?.strandSlug : undefined)
+      : undefined;
+  const categoryName =
+    (resolved.kind === "directory" || resolved.kind === "note") && resolved.isStrand
+      ? resolved.categoryName ||
+        (resolved.kind === "note" ? resolved.note?.category : undefined)
+      : undefined;
+  const categorySlug =
+    resolved.kind === "note" && resolved.note?.categorySlug
+      ? resolved.note.categorySlug
+      : categoryName
+      ? slugifyStrandSegment(categoryName)
+      : undefined;
 
   return (
     <ClientNoteLayout
@@ -179,6 +221,12 @@ export default async function NotePage({
       lastUpdated={lastUpdated}
       isMonograph={resolved.kind === "note"}
       courseCode={resolved.kind !== "virtual" ? resolved.courseCode : undefined}
+      strandSlug={strandSlug}
+      categorySlug={categorySlug}
+      categoryName={categoryName}
+      wordCount={wordCount}
+      estimatedMinutes={estimatedMinutes}
+      noteStatus={noteStatus}
       rawMarkdown={resolved.kind === "note" ? fileContent : undefined}
     >
       <script
@@ -261,12 +309,29 @@ export default async function NotePage({
         </div>
       ) : resolved.kind === "directory" ? (
         <div className="space-y-6">
-          {/* Course / Module Header Banner */}
+          {/* Course / Strand Header Banner */}
           <div className="border-b border-[var(--zen-border)] pb-6 mb-6">
             <div className="flex flex-wrap items-center gap-2 mb-3">
               <span className="px-2.5 py-0.5 text-[10px] font-mono tracking-widest text-[var(--zen-cyan)] border border-[var(--zen-cyan)]/50 bg-[var(--zen-cyan)]/10 font-bold uppercase">
-                {resolved.courseCode}
+                {resolved.isStrand ? `STRAND // ${resolved.courseCode}` : resolved.courseCode}
               </span>
+              {strandMeta && (
+                <>
+                  <span className="px-2 py-0.5 text-[10px] font-mono tracking-wider text-[var(--zen-ink-muted)] border border-[var(--zen-border)] bg-[var(--zen-card)] uppercase">
+                    {strandMeta.domain}
+                  </span>
+                  <span className="px-2 py-0.5 text-[10px] font-mono tracking-wider text-[var(--zen-frost)] border border-[var(--zen-border)] bg-[var(--zen-card)] uppercase">
+                    {strandMeta.status === "coming-soon"
+                      ? "STATUS: COMING SOON"
+                      : `${strandMeta.categories.length} CATEGORIES`}
+                  </span>
+                  {resolved.categoryName && (
+                    <span className="px-2 py-0.5 text-[10px] font-mono tracking-wider text-[var(--zen-cyan)] border border-[var(--zen-cyan)]/30 bg-[var(--zen-cyan)]/5 uppercase">
+                      CATEGORY: {resolved.categoryName}
+                    </span>
+                  )}
+                </>
+              )}
               {courseMeta && (
                 <>
                   <span className="px-2 py-0.5 text-[10px] font-mono tracking-wider text-[var(--zen-ink-muted)] border border-[var(--zen-border)] bg-[var(--zen-card)] uppercase">
@@ -287,9 +352,19 @@ export default async function NotePage({
                 {title.toUpperCase()}
               </h1>
               <span className="text-xs font-mono text-[var(--zen-ink-muted)] uppercase shrink-0">
-                COURSE DIRECTORY
+                {resolved.isStrand
+                  ? resolved.categoryName
+                    ? "STRAND CATEGORY"
+                    : "SPECIAL STRAND"
+                  : "COURSE DIRECTORY"}
               </span>
             </div>
+
+            {strandMeta && !resolved.categoryName && (
+              <p className="mt-3 text-sm text-[var(--zen-ink-muted)] leading-relaxed max-w-2xl">
+                {strandMeta.desc}
+              </p>
+            )}
 
             {courseMeta && resolved.canonicalSlugArray.length === 1 && (
               <p className="mt-3 text-sm text-[var(--zen-ink-muted)] leading-relaxed max-w-2xl">
@@ -297,15 +372,39 @@ export default async function NotePage({
               </p>
             )}
 
-            {/* Related Courses */}
-            {courseMeta &&
+            {/* External Resources for Active Strands */}
+            {strandMeta && strandMeta.resources.length > 0 && (
+              <div className="mt-4 pt-4 border-t border-[var(--zen-border)]/50 flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-mono tracking-widest text-[var(--zen-ink-muted)] uppercase mr-1">
+                  EXTERNAL REFERENCES:
+                </span>
+                {strandMeta.resources.map((res) => (
+                  <a
+                    key={res.url}
+                    href={res.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 text-[10px] font-mono tracking-wider rounded border border-[var(--zen-cyan)]/40 hover:border-[var(--zen-cyan)] bg-[var(--zen-cyan)]/10 text-[var(--zen-cyan)] hover:text-[var(--zen-snow)] transition-all"
+                  >
+                    {res.label} ↗
+                  </a>
+                ))}
+              </div>
+            )}
+
+            {/* Related Courses (Academic or Strand cross-links) */}
+            {((courseMeta &&
               courseMeta.relatedCourses.length > 0 &&
-              resolved.canonicalSlugArray.length === 1 && (
-                <div className="mt-4 pt-4 border-t border-[var(--zen-border)]/50 flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] font-mono tracking-widest text-[var(--zen-ink-muted)] uppercase mr-1">
-                    RELATED COURSES:
-                  </span>
-                  {courseMeta.relatedCourses.map((relCode) => (
+              resolved.canonicalSlugArray.length === 1) ||
+              (strandMeta &&
+                strandMeta.relatedCourses.length > 0 &&
+                !resolved.categoryName)) && (
+              <div className="mt-4 pt-4 border-t border-[var(--zen-border)]/50 flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-mono tracking-widest text-[var(--zen-ink-muted)] uppercase mr-1">
+                  RELATED COURSES:
+                </span>
+                {(courseMeta?.relatedCourses || strandMeta?.relatedCourses || []).map(
+                  (relCode) => (
                     <Link
                       key={relCode}
                       href={`/notes/${relCode}`}
@@ -313,21 +412,82 @@ export default async function NotePage({
                     >
                       {relCode} →
                     </Link>
-                  ))}
-                </div>
-              )}
+                  )
+                )}
+              </div>
+            )}
           </div>
 
-          <CourseDirectoryFilter
-            courseCode={resolved.courseCode}
-            items={resolved.items}
-          />
+          {strandMeta?.status === "coming-soon" ? (
+            <div className="universe-card rounded-xl border border-dashed border-[var(--zen-border)] bg-[var(--zen-card)] p-8 text-center space-y-3">
+              <span className="inline-block px-2.5 py-0.5 text-[10px] font-mono tracking-widest uppercase border border-[var(--zen-border)] text-[var(--zen-ink-muted)]">
+                COMING SOON
+              </span>
+              <p className="text-sm text-[var(--zen-frost)] max-w-lg mx-auto leading-relaxed">
+                {strandMeta.title} is registered as an upcoming Special Strand in Project Engram. Monographs and category indexes will appear here once authored.
+              </p>
+              <Link
+                href="/notes?view=graph"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded border border-[var(--zen-cyan)]/40 hover:border-[var(--zen-cyan)] bg-[var(--zen-cyan)]/10 text-xs font-mono tracking-wider text-[var(--zen-cyan)] transition-all"
+              >
+                <span>RETURN TO KNOWLEDGE GRAPH</span>
+                <span>→</span>
+              </Link>
+            </div>
+          ) : resolved.items.length === 0 && resolved.isStrand ? (
+            <div className="universe-card rounded-xl border border-dashed border-[var(--zen-border)] bg-[var(--zen-card)] p-8 text-center space-y-3">
+              <span className="inline-block px-2.5 py-0.5 text-[10px] font-mono tracking-widest uppercase border border-[var(--zen-cyan)]/40 text-[var(--zen-cyan)]">
+                CATEGORY INITIALIZED // 0 NOTES
+              </span>
+              <p className="text-sm text-[var(--zen-ink-muted)] max-w-lg mx-auto leading-relaxed">
+                This {strandMeta?.shortTitle || "Special Strand"} category is indexed and ready for monographs. Add notes under <code className="text-[var(--zen-cyan)]">Strands/{strandMeta?.folderName || resolved.courseCode}/{resolved.categoryName || ""}</code> to populate this view.
+              </p>
+              {strandMeta && (
+                <Link
+                  href={strandMeta.href}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded border border-[var(--zen-border)] hover:border-[var(--zen-cyan)] bg-[var(--zen-void)] text-xs font-mono tracking-wider text-[var(--zen-frost)] hover:text-[var(--zen-cyan)] transition-all"
+                >
+                  <span>← BACK TO {strandMeta.shortTitle.toUpperCase()}</span>
+                </Link>
+              )}
+            </div>
+          ) : (
+            <CourseDirectoryFilter
+              courseCode={resolved.courseCode}
+              items={resolved.items}
+            />
+          )}
         </div>
       ) : (
-        <MarkdownRender
-          content={fileContent}
-          filePath={resolved.canonicalSlugArray.join("/")}
-        />
+        <>
+          <MarkdownRender
+            content={fileContent}
+            filePath={resolved.canonicalSlugArray.join("/")}
+          />
+          {resolved.siblingDirectoryItems &&
+            resolved.siblingDirectoryItems.length > 0 && (
+              <section
+                aria-label="Subtopics in this folder"
+                className="mt-12 pt-8 border-t border-[var(--zen-border)] space-y-4"
+              >
+                <div className="flex items-center justify-between">
+                  <h2
+                    className="text-base sm:text-lg font-semibold text-[var(--zen-snow)] tracking-wider uppercase"
+                    style={{ fontFamily: "var(--font-zen-display, serif)" }}
+                  >
+                    Subtopics in This Module ({resolved.siblingDirectoryItems.length})
+                  </h2>
+                  <span className="text-[10px] font-mono tracking-widest text-[var(--zen-ink-muted)] uppercase">
+                    FOLDER INDEX
+                  </span>
+                </div>
+                <CourseDirectoryFilter
+                  courseCode={resolved.courseCode}
+                  items={resolved.siblingDirectoryItems}
+                />
+              </section>
+            )}
+        </>
       )}
     </ClientNoteLayout>
   );

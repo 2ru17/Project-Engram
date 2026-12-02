@@ -168,7 +168,7 @@ export function SqlOptimizerWorkbench() {
             <span className="text-xs font-mono font-bold text-[var(--zen-snow)] uppercase block mb-3">
               Relational Algebra Operator Representation
             </span>
-            <div className="p-3 rounded bg-[var(--zen-midnight)] border border-[var(--zen-border)] font-mono text-sm text-amber-700 dark:text-amber-300 font-semibold mb-3 break-all">
+            <div className="p-3 rounded bg-[var(--zen-midnight)] border border-[var(--zen-border)] font-mono text-sm text-amber-700 dark:text-[var(--zen-status-warn)] font-semibold mb-3 break-all">
               {plan.relAlgebra}
             </div>
           </div>
@@ -198,7 +198,7 @@ export function SqlOptimizerWorkbench() {
                 <span className="text-[10px] font-mono text-[var(--zen-ink-muted)] block">
                   Est. Disk Cost
                 </span>
-                <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                <span className="text-xs font-mono font-bold text-emerald-700 dark:text-[var(--zen-status-ok)]">
                   {plan.estCost} I/O
                 </span>
               </div>

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { promises as fs } from "fs";
 import { getVaultIndex } from "@/lib/vault-index";
+import { ACTIVE_STRANDS } from "@/lib/strands";
 import { SIMULATOR_LIST } from "@/lib/simulator-registry";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -20,6 +21,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "daily",
       priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/notes/strands`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
     },
     {
       url: `${baseUrl}/simulators`,
@@ -49,7 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const sim of SIMULATOR_LIST) {
     routes.push({
-      url: `${baseUrl}/simulators?id=${encodeURIComponent(sim.id)}`,
+      url: `${baseUrl}/simulators?sim=${encodeURIComponent(sim.id)}`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.8,
@@ -65,6 +72,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.85,
     });
+  }
+
+  for (const strand of ACTIVE_STRANDS) {
+    routes.push({
+      url: `${baseUrl}${strand.href}`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    });
+    for (const cat of strand.categories) {
+      routes.push({
+        url: `${baseUrl}/notes/strands/${encodeURIComponent(strand.slug)}/${encodeURIComponent(cat.slug)}`,
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 0.75,
+      });
+    }
   }
 
   for (const note of index.notes) {

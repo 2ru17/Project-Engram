@@ -6,7 +6,8 @@ import dynamic from "next/dynamic";
 import { KatexFormula } from "./shared/SimulatorWorkbenchShell";
 import { SimulatorWorkbenchSkeleton } from "@/components/ui/Skeleton";
 import { resolveSimulator } from "@/lib/simulator-registry";
-import { getCourseInfo } from "@/lib/course-registry";
+import { getTheoryLinksForSimulator } from "@/lib/simulator-links";
+import { BookOpen } from "lucide-react";
 
 const loadingFallback = () => <SimulatorWorkbenchSkeleton />;
 
@@ -351,6 +352,15 @@ export const SimulatorRenderer = memo(function SimulatorRenderer({
     [canonicalId, simulatorId]
   );
 
+  const relatedTheoryLinks = useMemo(
+    () =>
+      getTheoryLinksForSimulator({
+        simulatorId: canonicalId,
+        courses: meta.courses,
+      }),
+    [canonicalId, meta.courses]
+  );
+
   if (NATIVE_SHELL_IDS.has(canonicalId)) {
     return workbench;
   }
@@ -361,26 +371,33 @@ export const SimulatorRenderer = memo(function SimulatorRenderer({
     <div className="space-y-3">
       {workbench}
       <div className="p-3.5 rounded-xl border border-[var(--zen-border)] bg-[var(--zen-card)] universe-card flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--zen-ink-muted)] mr-1">
-            MAPPED COURSES:
+        <nav
+          aria-label="Related Theory Notes"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[var(--zen-ink-muted)] mr-1 shrink-0">
+            <BookOpen className="w-3 h-3 text-[var(--zen-cyan)]" aria-hidden="true" />
+            RELATED THEORY:
           </span>
-          {meta.courses.map((courseCode) => {
-            const info = getCourseInfo(courseCode);
-            const href =
-              info?.href ||
-              `/notes?view=directory&q=${encodeURIComponent(courseCode)}`;
-            return (
-              <Link
-                key={courseCode}
-                href={href}
-                className="px-2 py-0.5 rounded border border-[var(--zen-border)] bg-[var(--zen-void)] hover:border-[var(--zen-cyan)] hover:text-[var(--zen-cyan)] font-mono text-[10px] text-[var(--zen-frost)] transition-colors"
-              >
-                {courseCode}
-              </Link>
-            );
-          })}
-        </div>
+          {relatedTheoryLinks.map((theory) => (
+            <Link
+              key={theory.href}
+              href={theory.href}
+              title={theory.title}
+              aria-label={`Open related theory notes for ${theory.title}`}
+              className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded border font-mono text-[10px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zen-cyan)] ${
+                theory.kind === "strand"
+                  ? "border-[var(--zen-cyan)]/45 bg-[var(--zen-cyan)]/10 text-[var(--zen-cyan)] hover:bg-[var(--zen-cyan)]/20 hover:border-[var(--zen-cyan)] font-semibold"
+                  : "border-[var(--zen-border)] bg-[var(--zen-void)] hover:border-[var(--zen-cyan)] hover:text-[var(--zen-cyan)] text-[var(--zen-frost)] uppercase"
+              }`}
+            >
+              <span>{theory.label}</span>
+              <span aria-hidden="true" className="text-[9px] opacity-75">
+                ↗
+              </span>
+            </Link>
+          ))}
+        </nav>
 
         {inv && (
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--zen-snow)] bg-[var(--zen-void)]/75 px-3 py-1.5 rounded-lg border border-[var(--zen-border)]">

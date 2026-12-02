@@ -9,7 +9,7 @@ labels: bug
 Provide a concise description of the UI, rendering, or simulator issue.
 
 ## Route or Simulator ID
-- **URL / Route:** (e.g., `/simulators?id=pipeline-hazard` or `/notes/CSARCH2/...`)
+- **URL / Route:** (e.g., `/simulators?sim=pipeline-hazard` or `/notes/CSARCH2/...` or `/notes/strands/ctf/...`)
 - **Active Universe / Theme:** (e.g., `cyber-zen` Dark, `neo-brutalism`)
 
 ## Steps to Reproduce

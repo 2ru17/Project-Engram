@@ -119,7 +119,7 @@ export function SubnetRouterWorkbench() {
             <span className="text-[10px] font-mono text-[var(--zen-ink-muted)] uppercase block">
               Broadcast IP
             </span>
-            <span className="text-base font-mono font-bold text-amber-700 dark:text-amber-400">
+            <span className="text-base font-mono font-bold text-amber-700 dark:text-[var(--zen-status-warn)]">
               {res.broadcast}
             </span>
           </div>
@@ -127,7 +127,7 @@ export function SubnetRouterWorkbench() {
             <span className="text-[10px] font-mono text-[var(--zen-ink-muted)] uppercase block">
               Usable Hosts
             </span>
-            <span className="text-base font-mono font-bold text-emerald-700 dark:text-emerald-400">
+            <span className="text-base font-mono font-bold text-emerald-700 dark:text-[var(--zen-status-ok)]">
               {res.usableHosts.toLocaleString()} Addresses
             </span>
           </div>
@@ -149,9 +149,9 @@ export function SubnetRouterWorkbench() {
             <div className="w-2 bg-amber-500 shrink-0" title="Broadcast Address" />
           </div>
           <div className="flex justify-between text-[10px] font-mono text-[var(--zen-ink-muted)] mt-1.5">
-            <span className="text-red-700 dark:text-red-400">Net: {res.network}</span>
+            <span className="text-red-700 dark:text-[var(--zen-status-err)]">Net: {res.network}</span>
             <span className="text-[var(--zen-cyan)]">{res.usableHosts} Usable Hosts</span>
-            <span className="text-amber-700 dark:text-amber-400">Bcast: {res.broadcast}</span>
+            <span className="text-amber-700 dark:text-[var(--zen-status-warn)]">Bcast: {res.broadcast}</span>
           </div>
         </div>
       )}

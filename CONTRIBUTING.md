@@ -15,19 +15,19 @@ All contributions must strictly respect the core invariants of **Project Engram*
 
 1. **Locked 5-Universe Design System & Choreography**:
    * **Brand Identity**: The project name is strictly **"Project Engram"**. Zero emojis are permitted in the UI, Markdown notes, or Knowledge Graph. All UI copy and telemetry labels must maintain an authoritative systems-engineering tone.
-   * **Default Universe (`cyber-zen`)**: Deep Obsidian `#0d1017` (Dark) / `#f8fafc` (Light) background, Cyan `#00E5FF` / `#0284c7` primary active accent, Slate Blue-Grey `#4b5e78` muted borders/edges (opacity $\ge 0.20$), and `Cinzel` (`font-weight: 600`) headings. `cyber-zen` is the **only** universe with a Dark/Light toggle.
-   * **Single-Mode Universes**: `neo-brutalism`, `minimalism`, `parallax`, and `broken-grid` operate as locked single-mode universes switched via the **Singularity Warp Jump** with a mandatory $2.0\text{ s}$ anti-spam cooldown.
+   * **Default Universe (`cyber-zen`)**: Pure OLED Black `#000000` (Dark) / Echizen Washi `#F8F5EC` (Light) background, Cyan `#00E5FF` (Dark) / Deep Cerulean `#0369A1` (Light) primary active accent, WCAG AA semantic status tokens (`--zen-status-ok/warn/err/info/purple`), and `Cinzel` (`font-weight: 600`) headings. `cyber-zen` is the **only** universe with a Dark/Light toggle.
+   * **Single-Mode Universes**: `neo-brutalism`, `minimalism`, `parallax`, and `broken-grid` operate as locked single-mode universes switched via the **Universe Warp Jump** with a mandatory $2.0\text{ s}$ anti-spam cooldown.
    * **Framer Motion Easing**: All transitions must use the hardware-accelerated tech-noir curve `ease: [0.16, 1, 0.3, 1]`. Never use spring physics. Lists must stagger sequentially with `staggerChildren: 0.05`.
    * **Reading Container**: Long-form rendered markdown must be wrapped in a `max-w-3xl` container using clean sans-serif body typography (`line-height: 1.65`).
 
 2. **Direct In-Repo Content Architecture (`./content/Main Notes/`)**:
-   * **Single Source of Truth**: All academic monographs live directly in `./content/Main Notes/` inside this repository. Contributors edit `.md` files in place using any IDE or by opening `./content/Main Notes/` directly as an Obsidian vault (local `.obsidian/`, `.trash/`, and `*.excalidraw.bak` files are excluded via `.gitignore`).
+   * **Single Source of Truth**: All academic monographs (`1st Year`–`4th Year`) and non-year **Special Strands** (`Strands/<Strand>/<Category>/<Note>.md`, e.g., `Strands/CTF/Forensics/...`) live directly in `./content/Main Notes/` inside this repository. Contributors edit `.md` files in place using any IDE or by opening `./content/Main Notes/` directly as an Obsidian vault (local `.obsidian/`, `.trash/`, and `*.excalidraw.bak` files are excluded via `.gitignore`).
    * **Runtime Immutability**: The Next.js application treats `./content/Main Notes/` as a static read-only data store during build and server rendering.
 
 3. **Asynchronous I/O, Caching & Security**:
    * **No Sync FS**: Never use `fs.readFileSync`, `fs.readdirSync`, or `fs.statSync` in API routes, Server Components, or build scripts. Always use `fs.promises`.
-   * **XSS Sanitization**: Never use `dangerouslySetInnerHTML` without sanitizing HTML output through `sanitizeHtml` (`@/lib/sanitize`, backed by browser `dompurify` with a pure-JS SSR fallback).
-   * **60FPS Graph Rendering**: In canvas/WebGL components (`react-force-graph` rendering the `COMPUTER SCIENCE // SINGULARITY` black hole at $(0, 0)$, 25 Course Stars, and 539+ orbiting monographs), all event handlers and canvas painter callbacks must be wrapped in `useCallback` with stable dependency arrays.
+   * **XSS Sanitization**: Markdown HTML passes through `rehype-sanitize` with a strict HAST allowlist before `rehypeKatex`. Never use `dangerouslySetInnerHTML` without sanitizing output through `sanitizeHtml` (`@/lib/sanitize`, backed by browser `dompurify` with a pure-JS SSR fallback).
+   * **60FPS Graph Rendering**: In canvas/WebGL components (`react-force-graph-2d` rendering the central `Computer Science` hub at $(0, 0)$, 26 Course Stars, Special Strands, and 640 orbiting monographs), all event handlers and canvas painter callbacks must be wrapped in `useCallback` with stable dependency arrays (using refs for hover state).
 
 4. **Cookie & Telemetry Ethics**:
    * State persistence and performance caching rely strictly on local storage and first-party keys (`engram-perf-cache`, `engram-telemetry-ack`). Telemetry is restricted to runtime error diagnostics with zero advertising cookies or PII collection.
@@ -55,10 +55,10 @@ npm run dev
 Access the local development server at `http://localhost:3000`.
 
 ### Content Authoring Workflow (Direct In-Repo Editing)
-1. Edit or create `.md` monographs directly inside `./content/Main Notes/<Year>/<Term>/<COURSE_CODE>/Module XX - <Topic>/` (using any IDE or by opening `./content/Main Notes/` directly as an Obsidian vault).
+1. Edit or create `.md` monographs directly inside `./content/Main Notes/<Year>/<Term>/<COURSE_CODE>/Module XX - <Topic>/` — or Special Strand notes inside `./content/Main Notes/Strands/<Strand>/<Category>/<Note>.md` (with `strand:` and `category:` YAML frontmatter, registered in `src/lib/strands.ts`) — using any IDE or by opening `./content/Main Notes/` directly as an Obsidian vault.
 2. If you added, moved, or deleted `.md` monographs, run `npm run sync:counts` (`node scripts/validate-notes.mjs --sync`) to automatically synchronize per-course `count` values in `src/lib/course-registry.ts` (all UI and OpenGraph views derive totals from the single-source-of-truth constants `TOTAL_COURSE_COUNT`, `TOTAL_MONOGRAPH_COUNT`, `TOTAL_DOMAIN_COUNT`, and `TOTAL_SIMULATOR_COUNT`).
-3. Run `npm run validate:notes` to verify YAML frontmatter, callout metadata, interactive assessment syntax (`A)-D)`, `[MSQ]`, `[INPUT]`, `[BLANK]`), and Gate 6 parity between `./content/Main Notes/` and `COURSE_REGISTRY` in `src/lib/course-registry.ts`.
-4. Run `npm run build` to verify static route generation before committing.
+3. Run `npm run validate:notes` to verify all 7 gates (Gates 0–6): YAML frontmatter, callout metadata, interactive assessment syntax (`A)-D)`, `[MSQ]`, `[INPUT]`, `[BLANK]`), Mermaid hygiene, and parity between `./content/Main Notes/` and `COURSE_REGISTRY` in `src/lib/course-registry.ts`.
+4. Run `npm test && npm run build` to verify unit/regression tests and static route generation before committing.
 
 ### Pre-Push Verification Suite
 Always run the validation and build pipeline locally before opening a Pull Request:
@@ -67,6 +67,7 @@ npm run sync:counts
 npm run validate:notes
 npm run typecheck
 npm run lint
+npm test
 npm run build
 ```
 
@@ -98,7 +99,7 @@ Simulators provide interactive pedagogical workbenches for Computer Science cour
      ```markdown
      > [!simulator] Interactive Workbench
      > Summary description of the laboratory:
-     > [Launch Workbench Name](/simulators?id=your-simulator-id)
+     > [Launch Workbench Name](/simulators?sim=your-simulator-id)
      ```
 
 ---
@@ -132,6 +133,7 @@ Every note must include:
    > [!info] Document Metadata
    > **Course:** `=this.course` | **Topic:** `=this.topic` | **Status:** `=this.status`
    ```
+   *(For Special Strand notes under `content/Main Notes/Strands/<Strand>/<Category>/`, include `strand: CTF` and `category: <Category Name>` alongside `id`, `type`, `topic`, and `status`.)*
 2. **Tags Block (Zero Emojis)** (directly below the Document Metadata callout):
    ```markdown
    **Tags:** #[[Computer Science]] #[[CSOPESY]] #[[Process Scheduling]]
@@ -149,7 +151,7 @@ Every note must include:
 All **Standard Notes** must include a `## Multiple Choice Questions` section that mounts cleanly into the **Interactive Assessment Component** (`MCQSection.tsx`) (Utility files must have $0$ required assessments). The parser (`src/lib/mcq-parser.ts`) supports four deterministic, auto-graded formats:
 * **Standard Single-Choice (`A)-D)`)**: Default 4-option format (`    - **A)**` through `**D)**` with `1. **A)** ...` in the answer key).
 * **Multiple Select (`[MSQ]`)**: Prefix stem with `[MSQ]` and provide comma-separated answer keys (e.g., `2. **B, C)** ...`).
-* **Exact Text / Numeric Solving (`[INPUT]`)**: Prefix stem with `[INPUT]` (no option bullets) and specify semicolon-delimited accepted answers in brackets (e.g., `3. **[5.67; 17/3; 5.67 ms]** ...`).
+* **Exact Text / Numeric Solving (`[INPUT]`)**: Prefix stem with `[INPUT]` (no option bullets) and specify semicolon-delimited accepted answers in brackets (e.g., `3. **[5.67; 17/3; 5.67 ms]** ...`). Prefix an accepted token with `=` (e.g., `4. **[=A]**` or `**[=ENGRAM{...}]**`) to enforce strict case-sensitive exact grading.
 * **Table / Inline Fill-in-the-Blanks (`[BLANK]`)**: Prefix stem with `[BLANK]`, place `{{1}}`, `{{2}}` tokens in prose or GFM tables, and map blank IDs in brackets (e.g., `4. **[1: 0/false; 2: 1/true]** ...`).
 
 * **Required Question Counts**:
@@ -192,13 +194,13 @@ Before submitting any UI or content PR, verify:
 
 ## 6. Branching & Pull Request Workflow
 
-1. Branch from `v2` (or the active default branch). Never push directly to `main` or `v2`.
+1. Branch from `main`. Never push directly to `main`.
 2. Use descriptive branch prefixes:
    * `feature/simulator-[name]`
    * `fix/mcq-parser-[description]`
    * `content/[course-code]-[topic]`
    * `docs/[update-topic]`
-3. Run `npm run sync:counts && npm run validate:notes && npm run typecheck && npm run lint && npm run build` locally.
+3. Run `npm run sync:counts && npm run validate:notes && npm run typecheck && npm run lint && npm test && npm run build` locally.
 4. Open a Pull Request detailing:
    * Summary of architectural, UI, or monograph changes
    * Impacted courses, simulators, or Universe themes

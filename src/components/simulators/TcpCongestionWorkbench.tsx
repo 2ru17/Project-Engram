@@ -239,14 +239,14 @@ export function TcpCongestionWorkbench() {
           <button
             type="button"
             onClick={() => injectLossAtCurrent("DUPACK3")}
-            className="px-2 py-1 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 text-[10px] font-bold hover:bg-amber-500/25"
+            className="px-2 py-1 rounded border border-amber-400/50 bg-amber-500/15 text-[var(--zen-status-warn)] text-[10px] font-bold hover:bg-amber-500/25"
           >
             + 3x DupACK
           </button>
           <button
             type="button"
             onClick={() => injectLossAtCurrent("TIMEOUT")}
-            className="px-2 py-1 rounded border border-rose-400/50 bg-rose-500/15 text-rose-200 text-[10px] font-bold hover:bg-rose-500/25"
+            className="px-2 py-1 rounded border border-rose-400/50 bg-rose-500/15 text-[var(--zen-status-err)] text-[10px] font-bold hover:bg-rose-500/25"
           >
             + RTO Timeout
           </button>
@@ -271,7 +271,7 @@ export function TcpCongestionWorkbench() {
         <div className="text-[10px] text-[var(--zen-ink-muted)]">
           Usable Window: {Math.round(current.cwnd * 1460).toLocaleString()} bytes ({current.cwnd} MSS)
         </div>
-        <div className="text-[10px] text-amber-300 pt-1">{current.eventNote}</div>
+        <div className="text-[10px] text-[var(--zen-status-warn)] pt-1">{current.eventNote}</div>
       </div>
     </div>
   );
@@ -448,7 +448,7 @@ export function TcpCongestionWorkbench() {
         <div className="flex flex-wrap gap-4 text-[10px] font-mono text-[var(--zen-ink-muted)] mt-2">
           <span className="text-[var(--zen-cyan)]">-- Solid: Congestion Window (cwnd MSS)</span>
           <span className="text-[var(--zen-amber)]">.. Dashed: Slow-Start Threshold (ssthresh)</span>
-          <span className="text-rose-400">o Red Marker: Injected Loss Event</span>
+          <span className="text-[var(--zen-status-err)]">o Red Marker: Injected Loss Event</span>
         </div>
       </div>
     </SimulatorWorkbenchShell>

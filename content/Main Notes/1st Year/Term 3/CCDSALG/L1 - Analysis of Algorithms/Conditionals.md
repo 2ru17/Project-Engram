@@ -65,10 +65,9 @@ Count(condition) + max(Count(if-block), Count(else-block))
 
 ## Example 2: `if` without `else`
 
+```text
 [1] if (a % 10 != 5) // Condition
-
-[2] b = a + 5 - a % 10
-
+[2]     b = a + 5 - a % 10
 ```
 
 * **Line [1] (condition `a % 10 != 5`):** Count = 1
@@ -85,47 +84,33 @@ Count(condition) + max(Count(if-block), Count(else-block))
     * 1 + 1 = **2**
 
 For `else if` structures, they can be thought of as nested `if-else` statements.
-```
 
+```text
 [1] if x < 1
-
-[2] y = 10
-
+[2]     y = 10
 [3] else if x < 2
-
-[4] y = 20
-
-[5] z = 30
-
+[4]     y = 20
+[5]     z = 30
 [6] else
-
-[7] for i = 1 to x
-
-[8] print(i)
-
+[7]     for i = 1 to x
+[8]         print(i)
 ```
+
 This is equivalent to:
+
+```text
+[1] if x < 1 // Count = 1
+[2]     y = 10 // Count = 1 (if-block1)
+[3] else // This 'else' contains another if-else
+[3a]    if x < 2 // Count = 1 (condition2)
+[4]         y = 20 // Count = 1
+[5]         z = 30 // Count = 1 (if-block2, total 2)
+[6]     else // Else for the inner if
+[7]         for i = 1 to x // Count = x + 1 (see [[Loops]])
+[8]             print(i) // Count = x (see [[Loops]])
+// (else-block2, total (x+1)+x = 2x+1)
 ```
 
-[1] if x < 1 // Count = 1
-
-[2] y = 10 // Count = 1 (if-block1)
-
-[3] else // This 'else' contains another if-else
-
-[3a] if x < 2 // Count = 1 (condition2)
-
-[4] y = 20 // Count = 1
-
-[5] z = 30 // Count = 1 (if-block2, total 2)
-
-[6] else // Else for the inner if
-
-[7] for i = 1 to x // Count = x + 1 (see [[Loops]])
-
-[8] print(i) // Count = x (see [[Loops]])
-
-// (else-block2, total (x+1)+x = 2x+1)
  **Count for outer `if` (line 1):** 1 **Count for `y=10` (line 2):** 1 **Count for inner `if` (line 3a):** 1 **Count for `y=20` and `z=30` (lines 4, 5):** 1 + 1 = 2 **Count for the loop (lines 7, 8):** $(x+1) + x = 2x+1$ **Total for the `else if` part (lines 3-8):** $1 + \text{max}(2, 2x+1)$ **Overall Total:** $1 + \text{max}(1, 1 + \text{max}(2, 2x+1))$
 
 Assuming $$x \ge 2$$ for the `else` branch of the `else if` to be dominant:

@@ -49,7 +49,7 @@ export default function ExportMenu({
 }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
   const [selfTestMd, setSelfTestMd] = useState(false);
-  const [pdfStyle, setPdfStyle] = useState<"theme" | "paper">("theme");
+  const [pdfStyle, setPdfStyle] = useState<"theme" | "paper">("paper");
   const [hidePdfAnswers, setHidePdfAnswers] = useState(false);
   const [exportedFeedback, setExportedFeedback] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -165,7 +165,7 @@ export default function ExportMenu({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute right-0 mt-2 w-80 z-50 rounded-lg border border-[var(--zen-border)] bg-[var(--zen-void)]/95 backdrop-blur-2xl shadow-2xl p-4 text-[var(--zen-frost)]"
+            className="fixed inset-x-3 top-[116px] sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-80 max-h-[calc(100dvh-8rem)] overflow-y-auto z-[60] rounded-lg border border-[var(--zen-border)] bg-[var(--zen-void)]/95 backdrop-blur-2xl shadow-2xl p-4 text-[var(--zen-frost)]"
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-[var(--zen-border)]">

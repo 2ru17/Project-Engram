@@ -86,7 +86,7 @@ export function CpuPipelineWorkbench() {
             onClick={() => setForwarding((f) => !f)}
             className={`px-3 py-1 font-mono text-xs rounded border transition-all ${
               forwarding
-                ? "border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold"
+                ? "border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-[var(--zen-status-ok)] font-bold"
                 : "border-[var(--zen-slate-edge)] bg-[var(--zen-midnight)] text-[var(--zen-ink-muted)]"
             }`}
           >
@@ -191,20 +191,20 @@ export function CpuPipelineWorkbench() {
                         <span
                           className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${
                             st === "IF"
-                              ? "bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-500/40"
+                              ? "bg-blue-500/20 text-blue-700 dark:text-[var(--zen-status-info)] border-blue-500/40"
                               : st === "ID"
-                              ? "bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-500/40"
+                              ? "bg-purple-500/20 text-purple-700 dark:text-[var(--zen-status-purple)] border-purple-500/40"
                               : st === "EX"
-                              ? "bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40"
+                              ? "bg-amber-500/20 text-amber-800 dark:text-[var(--zen-status-warn)] border-amber-500/40"
                               : st === "MEM"
-                              ? "bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/40"
-                              : "bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/40"
+                              ? "bg-rose-500/20 text-rose-700 dark:text-[var(--zen-status-err)] border-rose-500/40"
+                              : "bg-emerald-500/20 text-emerald-800 dark:text-[var(--zen-status-ok)] border-emerald-500/40"
                           }`}
                         >
                           {st}
                         </span>
                       )}
-                      {isDone && <span className="text-[10px] text-[var(--zen-ink-dim)]">[OK]</span>}
+                      {isDone && <span className="text-[10px] text-[var(--zen-ink-muted)]">[OK]</span>}
                     </td>
                   );
                 })}

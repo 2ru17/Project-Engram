@@ -116,10 +116,10 @@ export function AstParserWorkbench() {
         <div
           className={`px-3 py-1.5 rounded-lg border font-mono text-xs font-bold shadow-md transition-all ${
             isOp
-              ? "border-amber-500/50 bg-amber-500/10 text-amber-300"
+              ? "border-amber-500/50 bg-amber-500/10 text-[var(--zen-status-warn)]"
               : isLit
               ? "border-[var(--zen-cyan)] bg-[var(--zen-card)] text-[var(--zen-cyan)]"
-              : "border-purple-500/50 bg-purple-500/10 text-purple-300"
+              : "border-purple-500/50 bg-purple-500/10 text-[var(--zen-status-purple)]"
           }`}
         >
           {node.type}: <span className="text-[var(--zen-snow)]">{node.value}</span>
@@ -244,7 +244,7 @@ export function AstParserWorkbench() {
             </span>
             <div className="space-y-2 font-mono text-xs">
               <div className="p-2.5 rounded bg-[var(--zen-midnight)] border border-emerald-500/30 flex justify-between">
-                <span className="text-emerald-700 dark:text-emerald-400 font-bold">0x7ffd9a44 [Stack Frame]</span>
+                <span className="text-emerald-700 dark:text-[var(--zen-status-ok)] font-bold">0x7ffd9a44 [Stack Frame]</span>
                 <span className="text-[var(--zen-snow)]">main() activation record</span>
               </div>
               <div className="p-2.5 rounded bg-[var(--zen-midnight)] border border-[var(--zen-border)] flex justify-between text-[11px]">
@@ -258,8 +258,8 @@ export function AstParserWorkbench() {
                 <span>int* ptr -&gt; 0x55f89100 [Heap]</span>
               </div>
               <div className="p-2.5 rounded bg-[var(--zen-midnight)] border border-amber-500/30 flex justify-between text-[11px]">
-                <span className="text-amber-700 dark:text-amber-400 font-bold">0x55f89100 [Heap Block]</span>
-                <span className="font-semibold text-amber-300">
+                <span className="text-amber-700 dark:text-[var(--zen-status-warn)] font-bold">0x55f89100 [Heap Block]</span>
+                <span className="font-semibold text-[var(--zen-status-warn)]">
                   malloc(sizeof(int)) = {evaluatedValue !== null ? evaluatedValue : "eval_error"}
                 </span>
               </div>

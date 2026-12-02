@@ -114,7 +114,7 @@ $$Speedup \le \frac{1}{S + \frac{1-S}{N}} \qquad \text{where } S = \text{sequent
 **(a) FCFS**
 
 **Gantt Chart:**
-```
+```text
 | P1     | P2   | P3             | P4  | P5     |
 0        6      10              18   21       26
 ```
@@ -141,7 +141,7 @@ $$Speedup \le \frac{1}{S + \frac{1-S}{N}} \qquad \text{where } S = \text{sequent
 - t=21: Only **P5(5)** → 21→26
 
 **Gantt Chart:**
-```
+```text
 | P1     | P2   | P4  | P3             | P5     |
 0        6      10   13              21       26
 ```
@@ -175,7 +175,7 @@ $$Speedup \le \frac{1}{S + \frac{1-S}{N}} \qquad \text{where } S = \text{sequent
 | t=26 | P3 done | — | — |
 
 **Gantt Chart:**
-```
+```text
 | P1     | P4  | P2   | P5     | P3             |
 0        6     9     13      18              26
 ```
@@ -214,7 +214,7 @@ $$Speedup \le \frac{1}{S + \frac{1-S}{N}} \qquad \text{where } S = \text{sequent
 | 24→26 | P3  | DONE (CT=26) | — |
 
 **Gantt Chart:**
-```
+```text
 |P1|P2|P1|P3|P2|P4|P5|P1|P3|P4|P5|P3|P5|P3|
 0  2  4  6  8 10 12 14 16 18 19 21 23 24  26
 ```
