@@ -71,31 +71,27 @@ $$2^5 - 2^1 = 32 - 2 = 30$$
 - **ALU:** Capable of $A + M$ and $A - M$ ($A + \overline{M} + 1$).
 - **Counter:** Initialized to $n$.
 
-```text
-+-------------------------------------------------------------------------+
-|                        BOOTH'S MULTIPLIER DATAPATH                      |
-|                                                                         |
-|      +-----------------------------------+                              |
-|      |    Multiplicand Register (M)      |                              |
-|      +-----------------------------------+                              |
-|                         |                                               |
-|                         v                                               |
-|             +-----------------------+                                   |
-|             |  ALU Adder/Subtractor |                                   |
-|             +-----------------------+                                   |
-|                         ^                                               |
-|                         |                                               |
-|                         v                                               |
-|      +-----------------------+      +-----------------------+      +--+ |
-|      |Accumulator Register(A)| ---> |Multiplier Register(Q) | ---> |Q | |
-|      | (n bits, init 0)      |      | (n bits, holds Q)     |      |-1| |
-|      +-----------------------+      +-----------------------+      +--+ |
-|          |       |                             |       |            |   |
-|          +-------+--- Arithmetic Shift Right --+-------+------------+   |
-|               (ASR: sign bit A_{n-1} replicated)       |            |   |
-|                                                        v            v   |
-|      Control Logic <------------------------------ [  Q0   ,   Q-1  ]   |
-+-------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    M["Multiplicand Register (M, n bits)"] --> ALU["ALU Adder/Subtractor (A + M or A - M)"]
+    A["Accumulator Register (A, n bits, init 0)"] <--> ALU
+    A -->|"Shift Bit A0"| Q["Multiplier Register (Q, n bits)"]
+    Q -->|"Shift Bit Q0"| Qm1["Implicit Bit (Q_-1, 1 bit, init 0)"]
+
+    subgraph ASR["Arithmetic Shift Right (ASR: Sign Bit Replicated)"]
+        direction LR
+        A_shift["Replicate Sign Bit A_n-1 into A"] --> Q_shift["Shift [A, Q, Q_-1] Right 1 Bit"]
+    end
+
+    A --> ASR
+    Q --> ASR
+    Qm1 --> ASR
+
+    Q -->|"Bit Q0"| Pair["Bit Pair [Q0, Q_-1]"]
+    Qm1 -->|"Bit Q_-1"| Pair
+    Pair --> CTRL["Control Logic (Counter = n)"]
+    CTRL -->|"Add / Sub / Hold"| ALU
+    CTRL -->|"Trigger ASR"| ASR
 ```
 
 #### Radix-2 Decision Table:
@@ -111,14 +107,14 @@ $$2^5 - 2^1 = 32 - 2 = 30$$
 
 Standard Booth's algorithm requires $n$ clock cycles for an $n$-bit operand. **Extended Booth's Algorithm** groups multiplier bits in sets of three overlapping bits: $(Q_{2i+1}, Q_{2i}, Q_{2i-1})$ for $i = 0, 1, \dots, \frac{n}{2}-1$.
 
-```text
-Radix-4 Bit Grouping (8-bit Multiplier Example):
-  Q7   Q6   Q5   Q4   Q3   Q2   Q1   Q0  | Q_{-1}
- [   Triplet 3   ]                     |
-      [   Triplet 2   ]                |
-           [   Triplet 1   ]           |
-                [   Triplet 0   ]      | (init Q_{-1}=0)
-```
+**Radix-4 Bit Grouping (8-bit Multiplier Example, initial $Q_{-1} = 0$):**
+
+| Triplet ($i$) | $Q_7$ | $Q_6$ | $Q_5$ | $Q_4$ | $Q_3$ | $Q_2$ | $Q_1$ | $Q_0$ | $Q_{-1}$ | Window $(Q_{2i+1}, Q_{2i}, Q_{2i-1})$ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Triplet 3 ($i=3$)** | $Q_7$ | $Q_6$ | **$Q_5$** | — | — | — | — | — | — | $(Q_7, Q_6, Q_5)$ (overlaps $Q_5$) |
+| **Triplet 2 ($i=2$)** | — | — | **$Q_5$** | $Q_4$ | **$Q_3$** | — | — | — | — | $(Q_5, Q_4, Q_3)$ (overlaps $Q_5, Q_3$) |
+| **Triplet 1 ($i=1$)** | — | — | — | — | **$Q_3$** | $Q_2$ | **$Q_1$** | — | — | $(Q_3, Q_2, Q_1)$ (overlaps $Q_3, Q_1$) |
+| **Triplet 0 ($i=0$)** | — | — | — | — | — | — | **$Q_1$** | $Q_0$ | $Q_{-1}=0$ | $(Q_1, Q_0, Q_{-1})$ (overlaps $Q_1$; init $Q_{-1}=0$) |
 
 #### Bit-Pair Recoding Formulation:
 $$\text{Multiplier Recoded Value } X_i = -2 \cdot Q_{2i+1} + Q_{2i} + Q_{2i-1}$$

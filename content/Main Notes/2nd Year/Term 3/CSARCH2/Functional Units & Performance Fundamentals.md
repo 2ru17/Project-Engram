@@ -37,36 +37,32 @@ status: completed
 
 A classical digital computer is structured into five primary functional blocks:
 
-```text
-+--------------------------------------------------------------------------+
-|                              CENTRAL PROCESSING UNIT                     |
-|                                                                          |
-|  +--------------------+     Internal CPU Bus      +-------------------+  |
-|  |    Control Unit    | <-----------------------> | Register File     |  |
-|  |  (Sequencer / ROM) |                           | (PC, IR, GPRs)    |  |
-|  +--------------------+                           +-------------------+  |
-|            |                                                |            |
-|            v                                                v            |
-|  +--------------------------------------------------------------------+  |
-|  |                     Arithmetic Logic Unit (ALU)                    |  |
-|  +--------------------------------------------------------------------+  |
-+--------------------------------------------------------------------------+
-          ^                                                   ^
-          | Address / Control Lines                           | Data Lines
-          v                                                   v
-+--------------------------------------------------------------------------+
-|                             SYSTEM BUS TOPOLOGY                          |
-|  - Address Bus (Unidirectional from CPU: defines memory location)        |
-|  - Data Bus (Bidirectional: carries instructions and data operands)      |
-|  - Control Bus (Bidirectional: Read, Write, Clock, Reset, Interrupts)    |
-+--------------------------------------------------------------------------+
-          ^                                                   ^
-          |                                                   |
-          v                                                   v
-+--------------------+                             +--------------------+
-|   Primary Memory   |                             |   Input / Output   |
-|   (SRAM / DRAM)    |                             | (Disk, NIC, Ports) |
-+--------------------+                             +--------------------+
+```mermaid
+flowchart TD
+    subgraph CPU["Central Processing Unit (CPU)"]
+        CU["Control Unit (Sequencer / ROM)"] <-->|"Internal CPU Bus"| Reg["Register File (PC, IR, GPRs)"]
+        CU --> ALU["Arithmetic Logic Unit (ALU)"]
+        Reg --> ALU
+    end
+
+    subgraph SystemBus["System Bus Topology"]
+        AddrBus["Address Bus (Unidirectional from CPU: defines memory location)"]
+        CtrlBus["Control Bus (Bidirectional: Read, Write, Clock, Reset, Interrupts)"]
+        DataBus["Data Bus (Bidirectional: carries instructions and data operands)"]
+    end
+
+    CU -->|"Address Lines"| AddrBus
+    CU <-->|"Control Lines"| CtrlBus
+    ALU <-->|"Data Lines"| DataBus
+    Reg <-->|"Data Lines"| DataBus
+
+    AddrBus --> Mem["Primary Memory (SRAM / DRAM)"]
+    CtrlBus <--> Mem
+    DataBus <--> Mem
+
+    AddrBus --> IO["Input / Output (Disk, NIC, Ports)"]
+    CtrlBus <--> IO
+    DataBus <--> IO
 ```
 
 1. **Input Unit:** Transducers and peripheral controllers that digitize external data streams into binary words for storage.
@@ -121,18 +117,18 @@ $$S_{\text{overall}} = \frac{T_{\text{original}}}{T_{\text{enhanced}}} = \frac{1
 As $k \to \infty$ (infinite speedup on the enhanced portion), the theoretical maximum speedup is asymptotically bounded:
 $$S_{\max} = \frac{1}{1 - F}$$
 
-```text
-Amdahl's Law Speedup Ceiling:
-Speedup S
-   ^
-10 |                                   -------------- Limit: 1 / (1 - F)
-   |                             . - -'
- 5 |                       . - -'
-   |                 . - -'
- 2 |           . - -'
- 1 |-----+-----|-----|-----|-----|-----|-----> Acceleration Factor k
-   0     2     4     8    16    32    64
-```
+**Amdahl's Law Speedup Ceiling ($F = 0.9$, Theoretical Limit $= 1 / (1 - F) = 10\times$):**
+
+| Acceleration Factor ($k$) | Enhanced Portion ($F / k$) | Total Execution Time ($T_{\text{enhanced}} / T_{\text{original}}$) | Overall Speedup $S(k)$ |
+| :--- | :--- | :--- | :--- |
+| $1$ (Baseline) | $0.9000$ | $1.0000$ | $1.00\times$ |
+| $2$ | $0.4500$ | $0.5500$ | $1.82\times$ |
+| $4$ | $0.2250$ | $0.3250$ | $3.08\times$ |
+| $8$ | $0.1125$ | $0.2125$ | $4.71\times$ |
+| $16$ | $0.05625$ | $0.15625$ | $6.40\times$ |
+| $32$ | $0.028125$ | $0.128125$ | $7.80\times$ |
+| $64$ | $0.0140625$ | $0.1140625$ | $8.77\times$ |
+| $\infty$ (Ceiling) | $0$ | $0.1000$ | $10.00\times$ (Limit) |
 
 ### 6. System Bus Bandwidth and Timing Calculations
 

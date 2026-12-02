@@ -59,20 +59,27 @@ $$M_j \cdot Q_i = \begin{cases} M_j & \text{if } Q_i = 1 \\ 0 & \text{if } Q_i =
 
 An $n \times n$ array multiplier uses an $n \times n$ grid of AND gates to generate all $n^2$ bit products in parallel, feeding into a matrix of adders:
 
-```text
-4x4 Array Multiplier Topology:
-         M3       M2       M1       M0
-          |        |        |        |
-Q0 -------+--------+--------+--------+---> [Row 0: 4 AND Gates] ---------> P0
-          |        |        |        |
-Q1 -------+--------+--------+--------+---> [Row 1: 4 AND Gates + 4 Adders] -> P1
-          |        |        |        |
-Q2 -------+--------+--------+--------+---> [Row 2: 4 AND Gates + 4 Adders] -> P2
-          |        |        |        |
-Q3 -------+--------+--------+--------+---> [Row 3: 4 AND Gates + 4 Adders] -> P3
-                                                    |
-                                                    v
-                                          [P7, P6, P5, P4]
+```mermaid
+flowchart TD
+    M["Multiplicand Bus (M3, M2, M1, M0)"]
+    Q0["Multiplier Bit Q0"] --> R0["Row 0: 4 AND Gates (M * Q0)"]
+    Q1["Multiplier Bit Q1"] --> R1["Row 1: 4 AND Gates + 4 Adders (M * Q1)"]
+    Q2["Multiplier Bit Q2"] --> R2["Row 2: 4 AND Gates + 4 Adders (M * Q2)"]
+    Q3["Multiplier Bit Q3"] --> R3["Row 3: 4 AND Gates + 4 Adders (M * Q3)"]
+
+    M --> R0
+    M --> R1
+    M --> R2
+    M --> R3
+
+    R0 -->|"LSB Output"| P0["Product Bit P0"]
+    R0 -->|"Upper 3 Partial Sums"| R1
+    R1 -->|"Product Output"| P1["Product Bit P1"]
+    R1 -->|"Upper Partial Sums + Carry"| R2
+    R2 -->|"Product Output"| P2["Product Bit P2"]
+    R2 -->|"Upper Partial Sums + Carry"| R3
+    R3 -->|"Product Output"| P3["Product Bit P3"]
+    R3 -->|"Final Sum & Carry-Out"| P_HI["Upper Product Bits (P7, P6, P5, P4)"]
 ```
 
 #### Hardware & Complexity Analysis:
@@ -88,32 +95,28 @@ Q3 -------+--------+--------+--------+---> [Row 3: 4 AND Gates + 4 Adders] -> P3
 
 To conserve hardware area, the sequential multiplier uses a single $n$-bit parallel adder and reuses registers over $n$ clock cycles:
 
-```text
-+--------------------------------------------------------------------------+
-|                     SEQUENTIAL MULTIPLIER DATAPATH                       |
-|                                                                          |
-|       +------------------------------------+                             |
-|       |     Multiplicand Register (M)      | (n bits)                    |
-|       +------------------------------------+                             |
-|                          |                                               |
-|                          v                                               |
-|               +----------------------+                                   |
-|               |   n-bit CLA Adder    |                                   |
-|               +----------------------+                                   |
-|                          ^                                               |
-|                          |                                               |
-|                          v                                               |
-|  +---+      +-------------------------+      +-------------------------+ |
-|  | C | ---> | Accumulator Register (A)| ---> | Multiplier Register (Q) | |
-|  |1b |      | (n bits, init to 0)     |      | (n bits, holds Q)       | |
-|  +---+      +-------------------------+      +-------------------------+ |
-|    ^                     |                                |       |      |
-|    |                     +------- Logical Shift Right <---+       |      |
-|    |                                (LSR)                         |      |
-|    |                                                              v      |
-|    +-------------------- Control Logic <---------------------- [ Q0 ]    |
-|                          (Counter = n)                                   |
-+--------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    M["Multiplicand Register (M, n bits)"] --> CLA["n-bit Carry Lookahead (CLA) Adder"]
+    A["Accumulator Register (A, n bits, init 0)"] --> CLA
+    CLA -->|"Sum"| A
+    CLA -->|"Carry-Out"| C["Carry Flip-Flop (C, 1 bit)"]
+
+    C -->|"Shift C into A_n-1"| A
+    A -->|"Shift A0 into Q_n-1"| Q["Multiplier Register (Q, n bits)"]
+
+    subgraph LSR["Logical Shift Right (LSR) of [C, A, Q]"]
+        direction LR
+        LSR_op["Zero into C, Shift [C, A, Q] Right 1 Bit"]
+    end
+
+    C --> LSR
+    A --> LSR
+    Q --> LSR
+
+    Q -->|"LSB [Q0]"| CTRL["Control Logic (Counter = n)"]
+    CTRL -->|"If Q0 == 1: Enable Add [C, A] <- A + M"| CLA
+    CTRL -->|"Trigger LSR & Decrement Counter"| LSR
 ```
 
 #### Algorithm Execution Flow (Per Clock Cycle):

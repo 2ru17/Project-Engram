@@ -42,13 +42,13 @@ $$\text{Value}(N) = \sum_{i=-m}^{n-1} d_i \cdot r^i = d_{n-1} r^{n-1} + \dots + 
 
 where each digit $d_i \in \{0, 1, 2, \dots, r-1\}$.
 
-```text
-Positional Weight Array:
-Position (i):   ...   3      2      1      0    .   -1     -2     -3   ...
-Weight (r^i):   ...  r^3    r^2    r^1    r^0   .  r^-1   r^-2   r^-3  ...
-Base 10:        ...  1000   100    10      1    .  0.1    0.01  0.001  ...
-Base 2:         ...   8      4      2      1    .  0.5    0.25  0.125  ...
-```
+**Positional Weight Array:**
+
+| Position ($i$) | $\dots$ | $3$ | $2$ | $1$ | $0$ | Radix Point | $-1$ | $-2$ | $-3$ | $\dots$ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Weight ($r^i$)** | $\dots$ | $r^3$ | $r^2$ | $r^1$ | $r^0$ | `.` | $r^{-1}$ | $r^{-2}$ | $r^{-3}$ | $\dots$ |
+| **Base 10** | $\dots$ | $1000$ | $100$ | $10$ | $1$ | `.` | $0.1$ | $0.01$ | $0.001$ | $\dots$ |
+| **Base 2** | $\dots$ | $8$ | $4$ | $2$ | $1$ | `.` | $0.5$ | $0.25$ | $0.125$ | $\dots$ |
 
 #### Base Conversion Algorithms:
 1. **Integer Part ($Decimal \to Base\ r$):** Successive division by radix $r$. The remainders produced at each step correspond to digits $d_0, d_1, \dots, d_{n-1}$ read from bottom to top (Least Significant to Most Significant).
@@ -62,38 +62,27 @@ Base 2:         ...   8      4      2      1    .  0.5    0.25  0.125  ...
 
 Modern computer architectures define hierarchical data units:
 
-```text
-+---------------------------------------------------------------+
-| Quad-word (128 bits / 16 bytes)                               |
-+-------------------------------+-------------------------------+
-| Double-word (64 bits / 8 bytes)| Double-word                   |
-+---------------+---------------+---------------+---------------+
-| Word (32 bits)| Word          | Word          | Word          |
-+-------+-------+-------+-------+-------+-------+-------+-------+
-| H-Word| H-Word| H-Word| H-Word| H-Word| H-Word| H-Word| H-Word|
-+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
-| B | B | B | B | B | B | B | B | B | B | B | B | B | B | B | B | (Bytes)
-+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
-| Nibble (4b)   | Nibble        | Nibble        | Nibble        |
-+---------------+---------------+---------------+---------------+
-| Crumb (2b)    | Crumb         | Crumb         | Crumb         |
-+---------------+---------------+---------------+---------------+
-| Bit (1b)      | Bit           | Bit           | Bit           |
-+---------------+---------------+---------------+---------------+
-```
+| Data Unit | Bit Width | Byte Equivalent | Count per Quad-Word (128-bit) | Typical Architectural Role |
+| :--- | :---: | :---: | :---: | :--- |
+| **Quad-word** | $128\text{ bits}$ | $16\text{ bytes}$ | $1$ | SIMD vector registers, extended-precision arithmetic |
+| **Double-word** | $64\text{ bits}$ | $8\text{ bytes}$ | $2$ | 64-bit native general-purpose registers, double-precision floats |
+| **Word** | $32\text{ bits}$ | $4\text{ bytes}$ | $4$ | Standard 32-bit ISA word, single-precision floats |
+| **Half-word (H-Word)** | $16\text{ bits}$ | $2\text{ bytes}$ | $8$ | UTF-16 code units, 16-bit integer operands |
+| **Byte (B)** | $8\text{ bits}$ | $1\text{ byte}$ | $16$ | Fundamental byte-addressable memory unit, ASCII |
+| **Nibble** | $4\text{ bits}$ | $0.5\text{ bytes}$ | $32$ ($2$ per Byte) | Single hexadecimal digit, Binary-Coded Decimal (BCD) digit |
+| **Crumb** | $2\text{ bits}$ | $0.25\text{ bytes}$ | $64$ ($4$ per Byte) | Base-4 / quaternary digit encoding |
+| **Bit** | $1\text{ bit}$ | $0.125\text{ bytes}$ | $128$ ($8$ per Byte) | Atomic binary state ($0$ or $1$) |
 
 #### Byte Ordering (Endianness):
 Consider the 32-bit hexadecimal value `0x1A2B3C4D` stored at base memory address `0x1000`:
 - **Byte breakdown:** `MSB = 0x1A`, `Byte 1 = 0x2B`, `Byte 2 = 0x3C`, `LSB = 0x4D`.
 
-```text
-Memory Address | Little Endian (x86 / ARM) | Big Endian (Network / SPARC)
----------------+---------------------------+-----------------------------
-    0x1000     |           0x4D (LSB)      |           0x1A (MSB)
-    0x1001     |           0x3C            |           0x2B
-    0x1002     |           0x2B            |           0x3C
-    0x1003     |           0x1A (MSB)      |           0x4D (LSB)
-```
+| Memory Address | Little Endian (x86 / ARM) | Big Endian (Network / SPARC) |
+| :--- | :---: | :---: |
+| `0x1000` | `0x4D` (LSB) | `0x1A` (MSB) |
+| `0x1001` | `0x3C` | `0x2B` |
+| `0x1002` | `0x2B` | `0x3C` |
+| `0x1003` | `0x1A` (MSB) | `0x4D` (LSB) |
 
 ### 3. Metric Prefix Standards ($2^x$ vs. $10^y$)
 
@@ -184,18 +173,16 @@ For an $n$-bit binary word:
 
 **Solution:**
 
-```text
-Address  | Little Endian (LSB First) | Big Endian (MSB First)
----------+---------------------------+-----------------------
- 0x2000  |           0xEF            |         0x01
- 0x2001  |           0xCD            |         0x23
- 0x2002  |           0xAB            |         0x45
- 0x2003  |           0x89            |         0x67
- 0x2004  |           0x67            |         0x89
- 0x2005  |           0x45            |         0xAB
- 0x2006  |           0x23            |         0xCD
- 0x2007  |           0x01            |         0xEF
-```
+| Address | Little Endian (LSB First) | Big Endian (MSB First) |
+| :--- | :---: | :---: |
+| `0x2000` | `0xEF` | `0x01` |
+| `0x2001` | `0xCD` | `0x23` |
+| `0x2002` | `0xAB` | `0x45` |
+| `0x2003` | `0x89` | `0x67` |
+| `0x2004` | `0x67` | `0x89` |
+| `0x2005` | `0x45` | `0xAB` |
+| `0x2006` | `0x23` | `0xCD` |
+| `0x2007` | `0x01` | `0xEF` |
 
 ### Example 3: UTF-16 Surrogate Pair Encoding
 

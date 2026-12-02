@@ -40,45 +40,24 @@ status: completed
 
 Mark Hill formalized cache misses into three fundamental categories (expanded to 4 for multicore):
 
-```text
-+--------------------------------------------------------------------------+
-|                       THE 3Cs (+1) MISS TAXONOMY                         |
-|                                                                          |
-| 1. Compulsory (Cold) Miss:                                               |
-|    - First time block is referenced.                                     |
-|    - Solution: Increase block size (prefetching).                        |
-|                                                                          |
-| 2. Capacity Miss:                                                        |
-|    - Working set > Cache Size.                                           |
-|    - Solution: Increase total cache capacity.                            |
-|                                                                          |
-| 3. Conflict Miss:                                                        |
-|    - Multiple active blocks map to the exact same Set.                   |
-|    - Solution: Increase associativity (e.g., 2-way -> 4-way -> 8-way).    |
-|                                                                          |
-| 4. Coherence Miss (Multi-Core Systems):                                  |
-|    - Another CPU core wrote to the block, invalidating this core's copy. |
-|    - Solution: Optimize inter-thread data sharing / false sharing.       |
-+--------------------------------------------------------------------------+
-```
+| Miss Category | Root Cause | Primary Mitigation / Solution |
+| :--- | :--- | :--- |
+| **1. Compulsory (Cold) Miss** | First time a memory block is referenced | Increase block size (spatial prefetching) or hardware prefetcher |
+| **2. Capacity Miss** | Active working set exceeds total cache capacity | Increase total cache size |
+| **3. Conflict Miss** | Multiple active blocks map to the exact same set | Increase associativity (e.g., 2-way $\to$ 4-way $\to$ 8-way) |
+| **4. Coherence Miss** *(Multi-Core)* | Another CPU core wrote to the block, invalidating this core's copy | Optimize inter-thread data sharing and eliminate false sharing |
 
 ### 2. Cache Replacement Algorithms
 
 When a set is full ($k$ lines valid), one of the following algorithms selects the victim line:
 
-```text
-+--------------------------------------------------------------------------+
-| Policy      | Selection Metric           | Hardware Overhead & Notes     |
-|-------------+----------------------------+-------------------------------|
-| LRU         | Maximum time since access  | Requires aging bits/matrix;   |
-|             |                            | optimal empirical performance |
-| FIFO        | Maximum time since load    | Simple circular counter;      |
-|             |                            | ignores frequency of access   |
-| MRU         | Minimum time since access  | Used in cyclical scan loops   |
-| Random      | Pseudo-random choice       | Uses LFSR; cheap & effective  |
-| OPT (MIN)   | Furthest future access     | Theoretical upper bound       |
-+--------------------------------------------------------------------------+
-```
+| Policy | Selection Metric | Hardware Overhead & Notes |
+| :--- | :--- | :--- |
+| **LRU** | Maximum time since access | Requires aging bits or matrix; optimal empirical performance |
+| **FIFO** | Maximum time since load | Simple circular counter; ignores frequency of access |
+| **MRU** | Minimum time since access | Useful in cyclical scan loops |
+| **Random** | Pseudo-random choice | Uses LFSR; cheap and effective |
+| **OPT (MIN)** | Furthest future access | Theoretical upper bound (requires future knowledge) |
 
 #### LRU Implementation (Age Matrix for $k$-Way Cache):
 For a 4-way associative set, a $4 \times 4$ triangular matrix of flip-flops tracks pairwise recency:
@@ -87,21 +66,28 @@ For a 4-way associative set, a $4 \times 4$ triangular matrix of flip-flops trac
 
 ### 3. Memory Write Strategies
 
-```text
-WRITE HIT OPTIONS:
-1. Write-Through:                      2. Write-Back:
-   CPU Write ---> [ Cache ]               CPU Write ---> [ Cache (Set Dirty=1) ]
-                     |                                         |
-                     v (Immediate)                             v (Deferred until Eviction)
-                 [ DRAM ]                                  [ DRAM ]
-   - Memory always coherent.               - Dramatically reduces memory bus traffic.
-   - Requires Write Buffer to avoid stalls.- Requires Dirty bit per line.
+```mermaid
+flowchart TD
+    subgraph WriteHit["Write Hit Options"]
+        CPU_WT["CPU Write (Write-Through)"] --> Cache_WT["Cache"]
+        Cache_WT -->|"Immediate"| DRAM_WT["DRAM"]
 
-WRITE MISS OPTIONS:
-1. Write-Allocate (Fetch on Write):    2. No-Write-Allocate (Write Around):
-   Miss ---> [ Fetch Block to Cache ]     Miss ---> [ Write Directly to DRAM ]
-   Then perform write into cache.          Do not load block into cache.
+        CPU_WB["CPU Write (Write-Back)"] --> Cache_WB["Cache (Set Dirty = 1)"]
+        Cache_WB -->|"Deferred until Eviction"| DRAM_WB["DRAM"]
+    end
+
+    subgraph WriteMiss["Write Miss Options"]
+        Miss_WA["Write Miss (Write-Allocate)"] --> Fetch_WA["Fetch Block to Cache"]
+        Fetch_WA --> Write_WA["Perform Write in Cache"]
+
+        Miss_NWA["Write Miss (No-Write-Allocate)"] --> Write_NWA["Write Directly to DRAM (Bypass Cache)"]
+    end
 ```
+
+- **Write-Through:** Memory stays always coherent; requires a Write Buffer to avoid CPU stalls.
+- **Write-Back:** Dramatically reduces memory bus traffic; requires a Dirty bit ($D$) per cache line.
+- **Write-Allocate (Fetch on Write):** Loads the missing block into cache first, then writes into the cache line.
+- **No-Write-Allocate (Write Around):** Writes directly to DRAM without loading the block into the cache.
 
 - **Standard Pairings:**
   - **Write-Back + Write-Allocate:** Industry standard for L1, L2, L3 performance caches.

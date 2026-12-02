@@ -20,25 +20,14 @@ status: completed
 
 Binary integer multiplication in modern [[Computer Architecture]] is a fundamental arithmetic operation executed by the Arithmetic Logic Unit ([[ALU]]). While unsigned multiplication is conceptually identical to standard elementary base-2 multiplication, signed integers represented in **2's complement** require specialized hardware algorithms to correctly maintain sign bits and manage partial product accumulations without full sign-extension overhead.
 
-```text
-                  ┌──────────────────────────────────────────────────────────┐
-                  │              Signed Binary Multiplication                │
-                  └────────────────────────────┬─────────────────────────────┘
-                                               │
-                ┌──────────────────────────────┴──────────────────────────────┐
-                ▼                                                             ▼
-   ┌─────────────────────────┐                                   ┌─────────────────────────┐
-   │    Software / Manual    │                                   │   Hardware Sequential   │
-   │      Pencil & Paper     │                                   │       Multipliers       │
-   └────────────┬────────────┘                                   └────────────┬────────────┘
-                │                                                             │
-   ┌────────────┴────────────┐                                   ┌────────────┴────────────┐
-   ▼                         ▼                                   ▼                         ▼
-┌─────────────────────┐   ┌─────────────────────┐             ┌─────────────────────┐   ┌─────────────────────┐
-│ Radix-2 Booth Recode│   │ Radix-4 Bit-Pair    │             │ Hardware Radix-2    │   │ Array / Tree        │
-│ (Strings of 1s)     │   │ (Extended Booth)    │             │ Booth Multiplier    │   │ Multipliers         │
-│ Summands: n         │   │ Summands: ⌈n/2⌉     │             │ (A, Q, Q_-1, M)     │   │ (Wallace/Dadda)     │
-└─────────────────────┘   └─────────────────────┘             └─────────────────────┘   └─────────────────────┘
+```mermaid
+flowchart TD
+    Root["Signed Binary Multiplication"] --> SW["Software / Manual Pencil & Paper"]
+    Root --> HW["Hardware Sequential Multipliers"]
+    SW --> R2["Radix-2 Booth Recode (Strings of 1s, Summands: n)"]
+    SW --> R4["Radix-4 Bit-Pair (Extended Booth, Summands: ceil(n/2))"]
+    HW --> HWB["Hardware Radix-2 Booth Multiplier (A, Q, Q_-1, M)"]
+    HW --> Arr["Array / Tree Multipliers (Wallace / Dadda)"]
 ```
 
 This problem set explores four distinct techniques for evaluating signed binary multiplication:
@@ -108,12 +97,11 @@ $$2^i + 2^{i-1} + \dots + 2^j = 2^{i+1} - 2^j$$
 
 Extended Booth's algorithm (also called **Bit-Pair Recoding** or **Radix-4 Booth Multiplier**) inspects **triplets** of overlapping bits $(Q_{2i+1}, Q_{2i}, Q_{2i-1})$ with $Q_{-1} = 0$. This reduces the total number of partial products from $n$ to $\lceil n/2 \rceil$, doubling hardware multiplication speed.
 
-```text
-Bit Triplets:      (Q_5  Q_4  Q_3)   (Q_3  Q_2  Q_1)   (Q_1  Q_0  Q_-1)
-                     └─────┬─────┘     └─────┬─────┘     └─────┬─────┘
-Radix-4 Digit:          Digit 2           Digit 1           Digit 0
-Shift Weight:             4^2               4^1               4^0
-```
+| Grouping Attribute | Digit 2 | Digit 1 | Digit 0 |
+| :--- | :---: | :---: | :---: |
+| **Bit Triplets** | $(Q_5 \; Q_4 \; Q_3)$ | $(Q_3 \; Q_2 \; Q_1)$ | $(Q_1 \; Q_0 \; Q_{-1})$ |
+| **Radix-4 Digit** | Digit 2 | Digit 1 | Digit 0 |
+| **Shift Weight** | $4^2$ | $4^1$ | $4^0$ |
 
 #### Bit-Pair Recoding Table:
 
@@ -138,24 +126,17 @@ Each partial product $D_i \times M$ is shifted left by $2i$ bit positions (multi
 
 The hardware sequential multiplier executes radix-2 Booth's algorithm through discrete synchronous clock cycles (passes).
 
-```text
-                            ┌────────────────────────┐
-                            │ Multiplicand Reg (M)   │
-                            └───────────┬────────────┘
-                                        │
-                                        ▼
-    ┌───────────────────────────┬───────────────────────────┐
-    │     Accumulator (A)       │      Multiplier (Q)       │ ──► [ Q_-1 ]
-    │        (n bits)           │         (n bits)          │     (1 bit)
-    └───────────────────────────┴───────────────────────────┘
-                  │                           │
-                  └─────────────┬─────────────┘
-                                │
-                                ▼
-                   [ Control Logic & Shifter ]
-                   (Inspects Q_0 and Q_-1,
-                    Controls Adder/Subtractor,
-                    Performs Arithmetic Shift Right)
+```mermaid
+flowchart TD
+    subgraph Regs["Combined Shift Register (A and Q)"]
+        direction LR
+        A["Accumulator A (n bits)"] --> Q["Multiplier Q (n bits)"]
+    end
+    M["Multiplicand Register (M)"] --> A
+    Q --> Qm1["Flip-Flop Q_-1 (1 bit)"]
+    A --> Ctrl["Control Logic & Shifter (Inspects Q_0 & Q_-1, Controls Adder/Subtractor, Performs Arithmetic Shift Right)"]
+    Q --> Ctrl
+    Qm1 --> Ctrl
 ```
 
 #### Datapath Registers:
@@ -338,74 +319,16 @@ $$\begin{aligned}
 
 #### Comprehensive Cycle-by-Cycle Execution Trace:
 
-```text
-========================================================================================
-INITIAL STATE:
-  M = 011011    -M = 100101
-  A = 000000     Q = 000111     Q_-1 = 0
-========================================================================================
+- **Initial State:** $M = 011011_2$, $-M = 100101_2$, $A = 000000_2$, $Q = 000111_2$, $Q_{-1} = 0$
 
-PASS 1:
-  Inspect: Q_0 Q_-1 = '10'  -->  Operation: A <-- A - M  (A <-- A + (-M))
-    A:       000000
-  + (-M):    100101
-  -----------------
-    A:       100101
-  Arithmetic Shift Right (ASR) on [A, Q, Q_-1]:
-    A: 100101  -->  ASR  -->  110010  (sign bit '1' preserved, LSB '1' -> Q_5)
-    Q: 000111  -->  ASR  -->  100011  (receives '1', LSB '1' -> Q_-1)
-    Q_-1: receives old Q_0 = 1
-  >>> End of 1st Pass: A = 110010, Q = 100011, Q_-1 = 1
-
-PASS 2:
-  Inspect: Q_0 Q_-1 = '11'  -->  Operation: No arithmetic operation (A unchanged)
-    A:       110010
-  Arithmetic Shift Right (ASR) on [A, Q, Q_-1]:
-    A: 110010  -->  ASR  -->  111001  (sign bit '1' preserved, LSB '0' -> Q_5)
-    Q: 100011  -->  ASR  -->  010001  (receives '0', LSB '1' -> Q_-1)
-    Q_-1: receives old Q_0 = 1
-  >>> End of 2nd Pass: A = 111001, Q = 010001, Q_-1 = 1
-
-PASS 3:
-  Inspect: Q_0 Q_-1 = '11'  -->  Operation: No arithmetic operation (A unchanged)
-    A:       111001
-  Arithmetic Shift Right (ASR) on [A, Q, Q_-1]:
-    A: 111001  -->  ASR  -->  111100  (sign bit '1' preserved, LSB '1' -> Q_5)
-    Q: 010001  -->  ASR  -->  101000  (receives '1', LSB '1' -> Q_-1)
-    Q_-1: receives old Q_0 = 1
-  >>> End of 3rd Pass: A = 111100, Q = 101000, Q_-1 = 1
-
-PASS 4:
-  Inspect: Q_0 Q_-1 = '01'  -->  Operation: A <-- A + M
-    A:       111100   (-4 in decimal)
-  + M:       011011   (+27 in decimal)
-  -----------------
-    A:      1010111   --> 6-bit truncated A = 010111 (+23 in decimal)
-  Arithmetic Shift Right (ASR) on [A, Q, Q_-1]:
-    A: 010111  -->  ASR  -->  001011  (sign bit '0' preserved, LSB '1' -> Q_5)
-    Q: 101000  -->  ASR  -->  110100  (receives '1', LSB '0' -> Q_-1)
-    Q_-1: receives old Q_0 = 0
-  >>> End of 4th Pass: A = 001011, Q = 110100, Q_-1 = 0
-
-PASS 5:
-  Inspect: Q_0 Q_-1 = '00'  -->  Operation: No arithmetic operation (A unchanged)
-    A:       001011
-  Arithmetic Shift Right (ASR) on [A, Q, Q_-1]:
-    A: 001011  -->  ASR  -->  000101  (sign bit '0' preserved, LSB '1' -> Q_5)
-    Q: 110100  -->  ASR  -->  111010  (receives '1', LSB '0' -> Q_-1)
-    Q_-1: receives old Q_0 = 0
-  >>> End of 5th Pass: A = 000101, Q = 111010, Q_-1 = 0
-
-PASS 6:
-  Inspect: Q_0 Q_-1 = '00'  -->  Operation: No arithmetic operation (A unchanged)
-    A:       000101
-  Arithmetic Shift Right (ASR) on [A, Q, Q_-1]:
-    A: 000101  -->  ASR  -->  000010  (sign bit '0' preserved, LSB '1' -> Q_5)
-    Q: 111010  -->  ASR  -->  111101  (receives '1', LSB '0' -> Q_-1)
-    Q_-1: receives old Q_0 = 0
-  >>> End of 6th Pass: A = 000010, Q = 111101, Q_-1 = 0
-========================================================================================
-```
+| Pass | Inspect ($Q_0 Q_{-1}$) | ALU Operation & Pre-Shift $A$ | Arithmetic Shift Right (ASR) on $[A, Q, Q_{-1}]$ | End-of-Pass State ($A$, $Q$, $Q_{-1}$) |
+| :---: | :---: | :--- | :--- | :--- |
+| **Pass 1** | `10` | $A \leftarrow A - M = A + (-M)$: `000000 + 100101 = 100101` | `A: 100101 -> 110010` (sign `1` preserved, LSB `1 -> Q_5`); `Q: 000111 -> 100011` (receives `1`, LSB `1 -> Q_-1`); `Q_-1 <- 1` | `A = 110010`, `Q = 100011`, `Q_-1 = 1` |
+| **Pass 2** | `11` | No arithmetic operation (`A` unchanged: `110010`) | `A: 110010 -> 111001` (sign `1` preserved, LSB `0 -> Q_5`); `Q: 100011 -> 010001` (receives `0`, LSB `1 -> Q_-1`); `Q_-1 <- 1` | `A = 111001`, `Q = 010001`, `Q_-1 = 1` |
+| **Pass 3** | `11` | No arithmetic operation (`A` unchanged: `111001`) | `A: 111001 -> 111100` (sign `1` preserved, LSB `1 -> Q_5`); `Q: 010001 -> 101000` (receives `1`, LSB `1 -> Q_-1`); `Q_-1 <- 1` | `A = 111100`, `Q = 101000`, `Q_-1 = 1` |
+| **Pass 4** | `01` | $A \leftarrow A + M$: `111100 (-4) + 011011 (+27) = 1010111` $\rightarrow$ 6-bit truncated `A = 010111` ($+23$) | `A: 010111 -> 001011` (sign `0` preserved, LSB `1 -> Q_5`); `Q: 101000 -> 110100` (receives `1`, LSB `0 -> Q_-1`); `Q_-1 <- 0` | `A = 001011`, `Q = 110100`, `Q_-1 = 0` |
+| **Pass 5** | `00` | No arithmetic operation (`A` unchanged: `001011`) | `A: 001011 -> 000101` (sign `0` preserved, LSB `1 -> Q_5`); `Q: 110100 -> 111010` (receives `1`, LSB `0 -> Q_-1`); `Q_-1 <- 0` | `A = 000101`, `Q = 111010`, `Q_-1 = 0` |
+| **Pass 6** | `00` | No arithmetic operation (`A` unchanged: `000101`) | `A: 000101 -> 000010` (sign `0` preserved, LSB `1 -> Q_5`); `Q: 111010 -> 111101` (receives `1`, LSB `0 -> Q_-1`); `Q_-1 <- 0` | `A = 000010`, `Q = 111101`, `Q_-1 = 0` |
 
 ---
 

@@ -25,21 +25,23 @@ To solve this problem, the **IEEE 754-2008 Standard for Floating-Point Arithmeti
 - **[[Decimal64]]** (Double Precision — 64 bits, 16 decimal digits)
 - **[[Decimal128]]** (Quad Precision — 128 bits, 34 decimal digits)
 
-```text
-Decimal32 Bit Layout (32 bits total):
-+--------+-------------------+-----------------------+-----------------------------------------------+
-| Sign s | Combination Field | Exponent Continuation |         Coefficient Continuation (DPD)        |
-| (1 b)  |       (5 b)       |         (6 b)         |       2 declets x 10 bits = 20 bits (6 digits)|
-+--------+-------------------+-----------------------+-----------------------------------------------+
- Bit 31   Bits 30..26         Bits 25..20             Bits 19..0
+**Decimal32 Bit Layout (32 bits total):**
 
-Decimal64 Bit Layout (64 bits total):
-+--------+-------------------+-----------------------+-----------------------------------------------+
-| Sign s | Combination Field | Exponent Continuation |         Coefficient Continuation (DPD)        |
-| (1 b)  |       (5 b)       |         (8 b)         |       5 declets x 10 bits = 50 bits (15 digits)|
-+--------+-------------------+-----------------------+-----------------------------------------------+
- Bit 63   Bits 62..58         Bits 57..50             Bits 49..0
-```
+| Field | Bit Width | Bit Range | Details |
+| :--- | :---: | :---: | :--- |
+| **Sign ($s$)** | 1 bit | Bit 31 | Sign flag |
+| **Combination Field** | 5 bits | Bits 30..26 | MSD ($d_0$) and 2 exponent MSBs |
+| **Exponent Continuation** | 6 bits | Bits 25..20 | Lower bits of biased exponent |
+| **Coefficient Continuation (DPD)** | 20 bits | Bits 19..0 | 2 declets $\times$ 10 bits (6 digits) |
+
+**Decimal64 Bit Layout (64 bits total):**
+
+| Field | Bit Width | Bit Range | Details |
+| :--- | :---: | :---: | :--- |
+| **Sign ($s$)** | 1 bit | Bit 63 | Sign flag |
+| **Combination Field** | 5 bits | Bits 62..58 | MSD ($d_0$) and 2 exponent MSBs |
+| **Exponent Continuation** | 8 bits | Bits 57..50 | Lower bits of biased exponent |
+| **Coefficient Continuation (DPD)** | 50 bits | Bits 49..0 | 5 declets $\times$ 10 bits (15 digits) |
 
 ### Format Parameters Summary Table
 
@@ -466,17 +468,12 @@ Bits 9..0:   Declet 2 = 1110100101
 
 IEEE 754-2008 allows two distinct hardware encoding formats for the significand coefficient:
 
-```text
-+------------------------------------+------------------------------------+
-|   Densely Packed Decimal (DPD)     |   Binary Integer Decimal (BID)     |
-+------------------------------------+------------------------------------+
-| - Digits stored in base-10 declets | - Coefficient stored as a single   |
-| - Fast decimal digit extraction    |   standard binary integer          |
-| - Trivial decimal shifts/scaling   | - Requires binary multiplier/      |
-| - Adopted by IBM POWER / z/Arch    |   divider for decimal operations   |
-|                                    | - Adopted by Intel / x86 software  |
-+------------------------------------+------------------------------------+
-```
+| Densely Packed Decimal (DPD) | Binary Integer Decimal (BID) |
+| :--- | :--- |
+| Digits stored in base-10 declets | Coefficient stored as a single standard binary integer |
+| Fast decimal digit extraction | Requires binary multiplier/divider for decimal operations |
+| Trivial decimal shifts/scaling | — |
+| Adopted by IBM POWER / z/Arch | Adopted by Intel / x86 software |
 
 ### Direct Comparative Table
 

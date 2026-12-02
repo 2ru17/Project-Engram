@@ -24,15 +24,9 @@ During sequential and iterative program execution, processor memory references e
 - **Spatial Locality in Block Transfers**: When an instruction fetch causes a cache miss, the memory controller fetches an entire block ($B$ words) into cache. The first word incurs the full miss latency ($t_{\text{miss}}$), while the subsequent $B - 1$ sequential words within that same block hit the cache ($t_{\text{hit}}$).
 - **Temporal Locality in Looping Structures**: When a program executes a loop of size $L$ words, if the loop footprint fits within the cache without thrashing, only the first iteration incurs compulsory misses; all subsequent iterations achieve a $100\%$ hit rate.
 
-```text
-                  Memory Block (B words)
-   ┌──────────┬──────────┬──────────┬──────────┬──────────┐
-   │  Word 0  │  Word 1  │  Word 2  │   ...    │ Word B-1 │
-   └────┬─────┴────┬─────┴────┬─────┴──────────┴────┬─────┘
-        │          │          │                     │
-      MISS        HIT        HIT                   HIT
-   (Fetch MM)   (Cache)    (Cache)               (Cache)
-```
+| Memory Block ($B$ words) | Word 0 | Word 1 | Word 2 | $\dots$ | Word $B-1$ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Access Result** | **MISS** (Fetch MM) | **HIT** (Cache) | **HIT** (Cache) | $\dots$ | **HIT** (Cache) |
 
 ---
 
@@ -67,17 +61,15 @@ A system has a main memory consisting of $1\text{ Mwords}$ ($2^{20}\text{ words}
 - Cache access time: $t_{\text{cache}} = 1\text{ ns}$
 - Memory access time: $t_{\text{mem}} = 10\text{ ns}$
 
-```text
-+--------------------------------------------------------------------+
-| Main Memory: 1 Mwords = 2^20 words (20-bit address)                |
-| Cache Capacity: 4 Kwords = 4096 words                              |
-| Block Size (B): 64 words = 2^6 words/block                         |
-| Associativity (K): 4 blocks/set (4-way Set Associative)            |
-| Total Cache Blocks: 4096 / 64 = 64 blocks                          |
-| Total Cache Sets (S): 64 / 4 = 16 sets (2^4 sets)                  |
-| Timing: t_cache = 1 ns, t_mem = 10 ns                              |
-+--------------------------------------------------------------------+
-```
+| System Parameter | Specification |
+| :--- | :--- |
+| **Main Memory** | $1\text{ Mwords} = 2^{20}\text{ words}$ ($20$-bit address) |
+| **Cache Capacity** | $4\text{ Kwords} = 4096\text{ words}$ |
+| **Block Size ($B$)** | $64\text{ words} = 2^6\text{ words/block}$ |
+| **Associativity ($K$)** | $4\text{ blocks/set}$ ($4$-way Set Associative) |
+| **Total Cache Blocks** | $4096 / 64 = 64\text{ blocks}$ |
+| **Total Cache Sets ($S$)** | $64 / 4 = 16\text{ sets}$ ($2^4\text{ sets}$) |
+| **Timing** | $t_{\text{cache}} = 1\text{ ns}$, $t_{\text{mem}} = 10\text{ ns}$ |
 
 ---
 
@@ -218,28 +210,25 @@ A program consists of two nested loops executed on a computer with a **direct-ma
 - Cache Access Time: $t_{\text{cache}} = 1\text{ ns}$
 - Addresses are in decimal word addresses.
 
-```text
-                  Program Flow Graph & Address Bounds
-                  ───────────────────────────────────
-                  
-                               0 ──┐
-                                   │ Straight-line Prologue (1x)
-                             127 ──┘
-                             128 ──┐
-                                   │ 
-                             255 ──┘
-                             256 ──┐ 
-                                   │ │ Inner Loop
-                                   │ │ (20x per outer)
-                             511 ──┘ 
-                             512 ──┐ 
-                                   │ │ Outer Loop (10x)
-                                   │ │
-                            1279 ──┘ 
-                            1280 ──┐
-                                   │ Straight-line Epilogue (1x)
-                            1535 ──┘
+```mermaid
+flowchart TD
+    subgraph OL["Outer Loop (Addresses 128-1279, 10x)"]
+        OH["Outer Loop Header (Addresses 128-255)"] --> IL["Inner Loop (Addresses 256-511, 20x per outer)"]
+        IL -->|"Repeat 20x"| IL
+        IL -->|"Exit Inner Loop"| OB["Outer Loop Body (Addresses 512-1279)"]
+        OB -->|"Repeat 10x"| OH
+    end
+    P["Straight-Line Prologue (Addresses 0-127, 1x)"] --> OH
+    OB -->|"Exit Outer Loop"| E["Straight-Line Epilogue (Addresses 1280-1535, 1x)"]
 ```
+
+| Program Region | Word Address Bounds | Execution Count |
+| :--- | :---: | :---: |
+| **Straight-Line Prologue** | $0 - 127$ | $1\times$ |
+| **Outer Loop Entry** | $128 - 255$ | $10\times$ |
+| **Inner Loop** | $256 - 511$ | $20\times$ per outer ($200\times$ total) |
+| **Outer Loop Continuation** | $512 - 1279$ | $10\times$ |
+| **Straight-Line Epilogue** | $1280 - 1535$ | $1\times$ |
 
 ---
 

@@ -24,23 +24,16 @@ Cache memory serves as a high-speed buffer positioned between the processor core
 - **Temporal Locality**: If a memory location is referenced, it is highly likely to be referenced again in the near future (e.g., loop variables, subroutine instructions).
 - **Spatial Locality**: If a memory location is referenced, nearby memory locations are likely to be referenced soon (e.g., sequential instruction execution, array traversals).
 
-```text
-   ┌─────────────────────────────────────────────────────────────┐
-   │                        Processor Core                       │
-   └──────────────────────────────┬──────────────────────────────┘
-                                  │ (Address Bus)
-                                  ▼
-   ┌─────────────────────────────────────────────────────────────┐
-   │                         Cache Memory                        │
-   │  ┌───────────────┬─────────────────────────┬─────────────┐  │
-   │  │ Valid Bit (V) │ Tag Directory (TAG)     │ Data Block  │  │
-   │  └───────────────┴─────────────────────────┴─────────────┘  │
-   └──────────────────────────────┬──────────────────────────────┘
-                                  │ (Cache Miss Refill)
-                                  ▼
-   ┌─────────────────────────────────────────────────────────────┐
-   │                         Main Memory                         │
-   └─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph Cache["Cache Memory"]
+        direction LR
+        V["Valid Bit (V)"]
+        TAG["Tag Directory (TAG)"]
+        Data["Data Block"]
+    end
+    CPU["Processor Core"] -->|"Address Bus"| Cache
+    Cache -->|"Cache Miss Refill"| MM["Main Memory"]
 ```
 
 ---
@@ -104,14 +97,12 @@ $$\text{Total Cache Storage (Bits)} = C \times \left( B \times \text{Bits per Un
 ### Problem Statement
 A cache contains $4\text{ blocks}$. Main memory contains $16\text{ blocks}$. Each block contains $2\text{ words}$. Each word is $16\text{ bits}$. Assume a word-addressable memory architecture.
 
-```text
-+--------------------------------------------------------------------+
-| Cache Capacity: 4 blocks                                           |
-| Main Memory Capacity: 16 blocks                                    |
-| Block Size (B): 2 words (32 bits per block)                        |
-| Word Width: 16 bits                                                |
-+--------------------------------------------------------------------+
-```
+| System Parameter | Specification |
+| :--- | :--- |
+| **Cache Capacity** | $4\text{ blocks}$ |
+| **Main Memory Capacity** | $16\text{ blocks}$ |
+| **Block Size ($B$)** | $2\text{ words}$ ($32\text{ bits per block}$) |
+| **Word Width** | $16\text{ bits}$ |
 
 ---
 
@@ -414,14 +405,12 @@ Number of Sets = 2. On miss in a full set, evict the set's Most Recently Used bl
 ### Problem Statement
 A **direct-mapped cache** consists of $64\text{ blocks}$. Main memory contains $4096\text{ blocks}$, each consisting of $128\text{ words}$. Each word is $16\text{ bits}$.
 
-```text
-+--------------------------------------------------------------------+
-| Cache Organization: Direct-Mapped (64 lines)                       |
-| Main Memory Size: 4096 blocks                                      |
-| Block Size: 128 words per block (2048 data bits)                   |
-| Word Width: 16 bits                                                |
-+--------------------------------------------------------------------+
-```
+| System Parameter | Specification |
+| :--- | :--- |
+| **Cache Organization** | Direct-Mapped ($64\text{ lines}$) |
+| **Main Memory Size** | $4096\text{ blocks}$ |
+| **Block Size** | $128\text{ words per block}$ ($2048\text{ data bits}$) |
+| **Word Width** | $16\text{ bits}$ |
 
 ---
 

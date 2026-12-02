@@ -26,25 +26,14 @@ Microprocessors track boundary conditions by asserting specific **condition stat
 - **Sign Flag ($N$ / $S$ / `SF`):** Mirrors the Most Significant Bit (MSB) of the result ($1 = \text{negative}, 0 = \text{non-negative}$).
 - **Zero Flag ($Z$ / `ZF`):** Asserted ($1$) when all bits of the result equal $0$.
 
-```text
-                            ┌─────────────────────────────────────────┐
-                            │      8-bit ALU Arithmetic Result        │
-                            └────────────────────┬────────────────────┘
-                                                 │
-                   ┌─────────────────────────────┴─────────────────────────────┐
-                   ▼                                                           ▼
-      ┌─────────────────────────┐                                 ┌─────────────────────────┐
-      │   Unsigned Evaluation   │                                 │    Signed Evaluation    │
-      │   Range: [0, 255]       │                                 │    Range: [-128, +127]  │
-      └────────────┬────────────┘                                 └────────────┬────────────┘
-                   │                                                           │
-        ┌──────────┴──────────┐                                     ┌──────────┴──────────┐
-        ▼                     ▼                                     ▼                     ▼
- ┌─────────────┐       ┌─────────────┐                       ┌─────────────┐       ┌─────────────┐
- │ C_out == 0  │       │ C_out == 1  │                       │ C_in ==     │       │ C_in !=     │
- │ (Addition)  │       │ (Addition)  │                       │ C_out       │       │ C_out       │
- │   NO OVF    │       │  OVERFLOW   │                       │   NO OVF    │       │  OVERFLOW   │
- └─────────────┘       └─────────────┘                       └─────────────┘       └─────────────┘
+```mermaid
+flowchart TD
+    Root["8-bit ALU Arithmetic Result"] --> Unsig["Unsigned Evaluation (Range: 0 to 255)"]
+    Root --> Sig["Signed Evaluation (Range: -128 to +127)"]
+    Unsig --> UC0["C_out == 0 (Addition): NO OVF"]
+    Unsig --> UC1["C_out == 1 (Addition): OVERFLOW"]
+    Sig --> SC0["C_in == C_out: NO OVF"]
+    Sig --> SC1["C_in != C_out: OVERFLOW"]
 ```
 
 ---
@@ -241,16 +230,12 @@ $$\begin{array}{rcccccccccl}
 
 ### Flag Computation Matrix ($n$-bit Arithmetic)
 
-```text
-                            ┌──────────────────────────────────────────────┐
-                            │           ALU Status Flag Formulas           │
-                            ├──────────────────────────────────────────────┤
-                            │ Zero Flag:      Z = ~(S_0 | S_1 | ... | S_7) │
-                            │ Sign Flag:      S = S_7                      │
-                            │ Carry Flag:     C = C_8 (Add) or ~C_8 (Sub)  │
-                            │ Overflow Flag:  V = C_7 ^ C_8                │
-                            └──────────────────────────────────────────────┘
-```
+| ALU Status Flag | Formula (8-bit Result $S_7 \dots S_0$) |
+| :--- | :--- |
+| **Zero Flag ($Z$)** | $Z = \sim(S_0 \vert S_1 \vert \dots \vert S_7)$ |
+| **Sign Flag ($S$)** | $S = S_7$ |
+| **Carry Flag ($C$)** | $C = C_8$ (Addition) or $\overline{C_8}$ (Subtraction) |
+| **Overflow Flag ($V$)** | $V = C_7 \oplus C_8$ |
 
 ### Unsigned vs. Signed Overflow Quick-Check Rules
 

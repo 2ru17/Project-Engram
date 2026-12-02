@@ -20,26 +20,14 @@ status: completed
 
 In digital computer systems and [[Computer Architecture]], fixed-width binary words encode numerical values using distinct conventions. Selecting an encoding scheme impacts the hardware complexity of arithmetic units (such as the [[ALU]]), the numerical dynamic range, and the representation of negative values.
 
-```text
-                  ┌──────────────────────────────────────────────────────────┐
-                  │                 Integer Representation                   │
-                  └────────────────────────────┬─────────────────────────────┘
-                                               │
-               ┌───────────────────────────────┴───────────────────────────────┐
-               ▼                                                               ▼
-  ┌─────────────────────────┐                                     ┌─────────────────────────┐
-  │   Unsigned Integers     │                                     │     Signed Integers     │
-  │   [0, 2^n - 1]          │                                     │  (Multiple Conventions) │
-  └─────────────────────────┘                                     └────────────┬────────────┘
-                                                                               │
-                 ┌───────────────────────────┬─────────────────────────────────┴────────────────────────────┐
-                 ▼                           ▼                                 ▼                            ▼
-    ┌─────────────────────────┐ ┌─────────────────────────┐       ┌─────────────────────────┐  ┌─────────────────────────┐
-    │   Sign-and-Magnitude    │ │     1's Complement      │       │     2's Complement      │  │    Biased / Excess-K    │
-    │   [-(2^(n-1)-1),        │ │  [-(2^(n-1)-1),         │       │    [-2^(n-1),           │  │   [0 - K, 2^n - 1 - K]  │
-    │     2^(n-1)-1]          │ │    2^(n-1)-1]           │       │      2^(n-1) - 1]       │  │ (Used in IEEE 754 exp)│
-    │   Dual Zeros (+0, -0)   │ │   Dual Zeros (+0, -0)   │       │   Unique Zero (00...0)  │  └─────────────────────────┘
-    └─────────────────────────┘ └─────────────────────────┘       └─────────────────────────┘
+```mermaid
+flowchart TD
+    Root["Integer Representation"] --> Unsig["Unsigned Integers: 0 to 2^n - 1"]
+    Root --> Sig["Signed Integers (Multiple Conventions)"]
+    Sig --> SM["Sign-and-Magnitude: -(2^(n-1) - 1) to 2^(n-1) - 1, Dual Zeros (+0, -0)"]
+    Sig --> OC["1's Complement: -(2^(n-1) - 1) to 2^(n-1) - 1, Dual Zeros (+0, -0)"]
+    Sig --> TC["2's Complement: -2^(n-1) to 2^(n-1) - 1, Unique Zero (00...0)"]
+    Sig --> Bias["Biased / Excess-K: (0 - K) to (2^n - 1 - K) (Used in IEEE 754 exp)"]
 ```
 
 ### Representation Schemes Comparison ($n$-bit word)

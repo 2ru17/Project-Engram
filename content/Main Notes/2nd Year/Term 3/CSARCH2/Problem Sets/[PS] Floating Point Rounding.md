@@ -20,17 +20,18 @@ status: completed
 
 During floating-point arithmetic (e.g., alignment shifts, multiplication, division), intermediate calculations frequently generate more bits or digits of precision than can fit into the destination register (e.g., 24 bits in single precision, 53 bits in double precision). **Rounding** is the process of mapping an exact infinite-precision or extended-precision real number $x$ to the nearest representable floating-point number $x'$.
 
-```text
-                 IEEE-754 Rounding Direction on the Real Number Line
-                    
-  <--- Round Down (-oo) ────────────────────────────────── Round Up (+oo) --->
-  ───────────────────┬───────────────────────┼───────────────────────┬───────>
-                  x_lower                    x                    x_upper
-                     │                       │                       │
-                     └─────── Truncate ──────┴─────── Truncate ──────┘
-                           (if x > 0)               (if x < 0)
-                                        --> 0 <--
+```mermaid
+flowchart LR
+    X["Exact Value x (x_lower < x < x_upper)"] --> RD["Round Down (-inf)"] --> XL["x_lower"]
+    X --> RU["Round Up (+inf)"] --> XU["x_upper"]
+    X --> T["Truncate (Toward 0)"]
+    T -->|If x positive| XL
+    T -->|If x negative| XU
 ```
+
+| Number Line Position | $-\infty$ | $x_{\text{lower}}$ | $x$ (Exact Value) | $x_{\text{upper}}$ | $+\infty$ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Rounding Target / Rule** | Round Down direction | Floor bound (`Truncate` when $x > 0$) | Unrounded value (`--> 0 <--` reference) | Ceiling bound (`Truncate` when $x < 0$) | Round Up direction |
 
 ### 1. The Four IEEE-754 Rounding Modes
 
@@ -47,16 +48,12 @@ During floating-point arithmetic (e.g., alignment shifts, multiplication, divisi
 
 To perform IEEE-754 compliant rounding without maintaining an infinite number of hardware flip-flops, floating-point units (FPUs) append three auxiliary bits during intermediate alignment and arithmetic:
 
-```text
- Significand Register (p bits)          Auxiliary Bits
-┌───┬───┬───┬───┬───┬───┬───┬───┐    ┌───┬───┬───┐
-│b0 │b1 │b2 │...│...│...│...│bp │    │ G │ R │ S │
-└───┴───┴───┴───┴───┴───┴───┴───┘    └───┴───┴───┘
-                             LSB       │   │   └── Logical OR of all bits
-                                       │   │       shifted beyond R (2^-(p+2)...)
-                                       │   └────── Second discarded bit (2^-(p+1))
-                                       └────────── First discarded bit (2^-p)
-```
+| Register Group | Bit Position / Symbol | Weight / Definition |
+| :--- | :---: | :--- |
+| **Significand Register ($p$ bits)** | $b_0, b_1, b_2, \dots, b_p$ | Retained significand bits ($b_p$ is the LSB) |
+| **Auxiliary Bit — Guard ($G$)** | $G$ | First discarded bit ($2^{-p}$) |
+| **Auxiliary Bit — Round ($R$)** | $R$ | Second discarded bit ($2^{-(p+1)}$) |
+| **Auxiliary Bit — Sticky ($S$)** | $S$ | Logical OR of all bits shifted beyond $R$ ($2^{-(p+2)}, \dots$) |
 
 #### Round to Nearest (Ties to Even) Decision Rule:
 - **Case 1: $G = 0$**

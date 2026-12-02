@@ -38,31 +38,17 @@ status: completed
 
 The division datapath employs three primary registers, an ALU capable of addition and subtraction, and a down-counter:
 
-```text
-+-------------------------------------------------------------------------+
-|                        BINARY DIVISION DATAPATH                         |
-|                                                                         |
-|      +-----------------------------------+                              |
-|      |       Divisor Register (M)        | (n+1 bits, sign-extended)    |
-|      +-----------------------------------+                              |
-|                         |                                               |
-|                         v                                               |
-|             +-----------------------+                                   |
-|             |  ALU Adder/Subtractor |                                   |
-|             +-----------------------+                                   |
-|                         ^                                               |
-|                         |                                               |
-|                         v                                               |
-|      +-----------------------+      +-----------------------+           |
-|      |Accumulator Register(A)| <--- | Dividend Register (Q) |           |
-|      | (n+1 bits, init to 0) |      | (n bits, holds D/Q)   |           |
-|      +-----------------------+      +-----------------------+           |
-|          |       |                             |            ^           |
-|          +-------+---- Shift Left (SHL) -------+            |           |
-|                                                             |           |
-|      Sign Bit An ---------------------> Quotient Inverter --+           |
-|                                         (Q0 = ~An)                      |
-+-------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    subgraph Datapath["Binary Division Datapath"]
+        M["Divisor Register M (n+1 bits, sign-extended)"] --> ALU["ALU Adder/Subtractor"]
+        ALU <--> A["Accumulator Register A (n+1 bits, init to 0)"]
+        SHL["Shift Left Control (SHL [A, Q])"] --> A
+        SHL --> Q["Dividend / Quotient Register Q (n bits)"]
+        Q -->|"MSB into A0"| A
+        A -->|"Sign Bit An"| Inv["Quotient Inverter (Q0 = ~An)"]
+        Inv -->|"Write Q0"| Q
+    end
 ```
 
 - **Register Widths:** If dividend $Q$ is $n$ bits, accumulator $A$ and divisor $M$ must be $n+1$ bits wide (with leading `0`s) to prevent erroneous sign overflow during trial subtractions.
@@ -84,35 +70,14 @@ Restoring Division Cycle (Repeat n times):
        Q0 = 1
 ```
 
-```text
-Flowchart of Restoring Division:
-                +-------------------------+
-                |    Shift Left [A, Q]    |
-                +-------------------------+
-                             |
-                             v
-                +-------------------------+
-                |        A = A - M        |
-                +-------------------------+
-                             |
-                             v
-                        /        \
-                       /   A < 0? \
-                      \   (An=1)  /
-                       \         /
-                        +-------+
-                       /         \
-                 YES  /           \  NO
-                     v             v
-        +-------------------+  +-------------------+
-        |     A = A + M     |  |      Q0 = 1       |
-        |      Q0 = 0       |  +-------------------+
-        +-------------------+           |
-                  |                     |
-                  +----------+----------+
-                             |
-                             v
-                   Decrement Counter (n)
+```mermaid
+flowchart TD
+    Shift["Shift Left [A, Q]"] --> Sub["A = A - M"]
+    Sub --> Check{"A < 0? (An = 1)"}
+    Check -- "YES" --> Restore["A = A + M and Q0 = 0"]
+    Check -- "NO" --> SetOne["Q0 = 1"]
+    Restore --> Dec["Decrement Counter (n)"]
+    SetOne --> Dec
 ```
 
 - **Worst-Case Cost:** If every trial subtraction fails, the algorithm requires $2n$ additions/subtractions.

@@ -36,53 +36,32 @@ status: completed
 
 Floating-point addition $Z = X \pm Y$ (where $X = (-1)^{S_x} M_x 2^{E_x}$ and $Y = (-1)^{S_y} M_y 2^{E_y}$) proceeds through six discrete hardware pipeline stages:
 
-```text
-+--------------------------------------------------------------------------+
-|                 6-STAGE FLOATING-POINT ADD/SUB PIPELINE                  |
-|                                                                          |
-|  [Stage 1: Zero / Special Case Check]                                    |
-|   - If X == 0 return Y; if Y == 0 return X; check NaN / Infinity         |
-|                     |                                                    |
-|                     v                                                    |
-|  [Stage 2: Exponent Comparison & Significand Alignment]                  |
-|   - delta_E = |Ex - Ey|                                                  |
-|   - Shift significand of smaller operand RIGHT by delta_E bits           |
-|   - Track Guard (G), Round (R), and Sticky (S) bits                      |
-|                     |                                                    |
-|                     v                                                    |
-|  [Stage 3: Significand Addition / Subtraction]                           |
-|   - Add or subtract aligned significands taking signs into account       |
-|                     |                                                    |
-|                     v                                                    |
-|  [Stage 4: Result Normalization]                                         |
-|   - If carry out (overflow): Shift RIGHT by 1, increment exponent        |
-|   - If leading zeros (cancellation): Shift LEFT by k, decrement exponent |
-|                     |                                                    |
-|                     v                                                    |
-|  [Stage 5: Rounding Stage (G, R, S Evaluation)]                          |
-|   - Apply selected IEEE 754 rounding mode; re-normalize if round-up     |
-|     causes significand overflow (e.g., 1.111... + 1 -> 10.000...)        |
-|                     |                                                    |
-|                     v                                                    |
-|  [Stage 6: Exception Flag & Packing Stage]                               |
-|   - Check for Underflow, Overflow, Inexact flags; pack into IEEE hex     |
-+--------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    subgraph Pipeline["6-Stage Floating-Point Add/Sub Pipeline"]
+        S1["Stage 1: Zero and Special Case Check (If X == 0 return Y; if Y == 0 return X; check NaN / Infinity)"]
+        S2["Stage 2: Exponent Comparison and Alignment (Compute delta_E = abs(Ex - Ey); shift smaller significand RIGHT by delta_E; track G, R, S)"]
+        S3["Stage 3: Significand Addition / Subtraction (Add or subtract aligned significands considering signs)"]
+        S4["Stage 4: Result Normalization (Carry-out: shift RIGHT 1 and increment E; leading zeros: shift LEFT k and decrement E)"]
+        S5["Stage 5: Rounding via G, R, S (Apply IEEE 754 rounding mode; re-normalize if round-up overflows)"]
+        S6["Stage 6: Exception Flag and Packing (Check Underflow, Overflow, Inexact; pack IEEE 754 format)"]
+
+        S1 --> S2
+        S2 --> S3
+        S3 --> S4
+        S4 --> S5
+        S5 --> S6
+    end
 ```
 
 ### 2. Guard ($G$), Round ($R$), and Sticky ($S$) Bit Mechanics
 
 When shifting a 24-bit significand ($1.f$) right by $k$ positions during alignment, data bits that fall off the right edge must not be discarded arbitrarily:
 
-```text
-24-bit Significand Register          Extra Precision Extension
-+-----------------------------------+---+---+---+
-| 1 . f22 f21 f20 ... f2 f1 f0      | G | R | S |
-+-----------------------------------+---+---+---+
-                                      |   |   |
-  First shifted-out bit --------------+   |   |
-  Second shifted-out bit -----------------+   |
-  Logical OR of all subsequent bits ----------+ (S = b_3 | b_4 | ... | b_k)
-```
+| Bit Position / Field | 24-Bit Significand ($1.f_{22}f_{21}\dots f_0$) | Guard Bit ($G$) | Round Bit ($R$) | Sticky Bit ($S$) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Role** | Primary normalized significand | 1st shifted-out bit | 2nd shifted-out bit | Cumulative logical OR of all remaining shifted-out bits |
+| **Bit Definition** | Implicit `1.` + 23-bit fraction $f$ | $b_1$ | $b_2$ | $S = b_3 \mid b_4 \mid \dots \mid b_k$ |
 
 - **Alignment Invariant:** Once the sticky bit $S$ becomes `1`, it remains `1` for all subsequent right shifts throughout the operation.
 
@@ -98,12 +77,11 @@ Let $L$ be the Least Significant Bit ($\text{LSb}$) of the intermediate signific
 | **Round to Nearest (Ties Away from 0)** | If halfway, round up magnitude | If $G = 1$: **Add 1 to $L$**; else discard. |
 | **Round to Nearest (Ties to Even)** | Banker's Rounding (Default) | If $G = 1$ and $(R \mid S \mid L) = 1$: **Add 1 to $L$**; else discard. |
 
-```text
-Ties-to-Even Decision Matrix (when G=1):
-- Case 1: G=1, (R | S) = 1  --> Strictly greater than half --> Round UP (Add 1 to L)
-- Case 2: G=1, R=0, S=0, L=1 --> Exact half, L is ODD   --> Round UP to make L EVEN (Add 1)
-- Case 3: G=1, R=0, S=0, L=0 --> Exact half, L is EVEN  --> Round DOWN (Keep L=0)
-```
+| Case (when $G=1$) | Extension & LSb Condition | Interpretation | Rounding Action |
+| :--- | :--- | :--- | :--- |
+| **Case 1** | $G=1,\ (R \mid S) = 1$ | Strictly greater than half | **Round UP** (Add 1 to $L$) |
+| **Case 2** | $G=1,\ R=0,\ S=0,\ L=1$ | Exact half, $L$ is ODD | **Round UP** to make $L$ EVEN (Add 1 to $L$) |
+| **Case 3** | $G=1,\ R=0,\ S=0,\ L=0$ | Exact half, $L$ is EVEN | **Round DOWN** (Keep $L=0$) |
 
 ### 4. Floating-Point Multiplication and Division Algorithms
 

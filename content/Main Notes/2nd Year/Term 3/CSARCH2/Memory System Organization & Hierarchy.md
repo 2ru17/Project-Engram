@@ -34,32 +34,33 @@ status: completed
 
 ### 1. The Architectural Memory Hierarchy Pyramid
 
-```text
-+-------------------------------------------------------------------------+
-|                        THE MEMORY HIERARCHY PYRAMID                     |
-|                                                                         |
-|                     / \                                                 |
-|                    /   \        Level 0: CPU Registers                  |
-|                   / CPU \       (< 1 ns, 1 - 2 KB, ~$10,000/GB)         |
-|                  / Regs  \                                              |
-|                 /---------\     Level 1: L1 Cache (On-Chip SRAM)        |
-|                /  L1 Cache \    (0.5 - 2 ns, 32 - 128 KB)               |
-|               /-------------\   Level 2: L2 Cache (On-Chip SRAM)        |
-|              /   L2 Cache    \  (3 - 10 ns, 512 KB - 2 MB)              |
-|             /-----------------\ Level 3: L3 Cache (Shared SRAM)         |
-|            /     L3 Cache      \ (10 - 25 ns, 16 - 128 MB)              |
-|           /---------------------\                                       |
-|          /     Main Memory       \ Level 4: Main DRAM (DDR5 SDRAM)      |
-|         /     (DDR4 / DDR5)       \ (50 - 100 ns, 16 - 128 GB, ~$3/GB)  |
-|        /---------------------------\                                    |
-|       /      Secondary Storage      \ Level 5: NVMe SSD / NAND Flash    |
-|      /      (NVMe / SATA Flash)      \ (10 - 100 us, 512 GB - 8 TB)     |
-|     /---------------------------------\                                 |
-|    /         Tertiary Storage          \ Level 6: Magnetic HDD / Tape   |
-|   /      (Magnetic Disk, Cloud)         \ (5 - 15 ms, 10 - 100 TB)      |
-|  +---------------------------------------+                              |
-+-------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    L0["Level 0: CPU Registers (< 1 ns, 1 - 2 KB, ~USD 10,000/GB)"]
+    L1["Level 1: L1 Cache - On-Chip SRAM (0.5 - 2 ns, 32 - 128 KB)"]
+    L2["Level 2: L2 Cache - On-Chip SRAM (3 - 10 ns, 512 KB - 2 MB)"]
+    L3["Level 3: L3 Cache - Shared SRAM (10 - 25 ns, 16 - 128 MB)"]
+    L4["Level 4: Main Memory - DDR4/DDR5 DRAM (50 - 100 ns, 16 - 128 GB, ~USD 3/GB)"]
+    L5["Level 5: Secondary Storage - NVMe SSD / NAND Flash (10 - 100 us, 512 GB - 8 TB)"]
+    L6["Level 6: Tertiary Storage - Magnetic HDD / Tape / Cloud (5 - 15 ms, 10 - 100 TB)"]
+
+    L0 -->|"Fastest, Smallest, Highest Cost/Bit"| L1
+    L1 --> L2
+    L2 --> L3
+    L3 --> L4
+    L4 --> L5
+    L5 -->|"Slowest, Largest, Lowest Cost/Bit"| L6
 ```
+
+| Level | Storage Tier | Underlying Technology | Typical Latency | Typical Capacity | Approximate Cost |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **L0** | **CPU Registers** | On-core flip-flops | $< 1\text{ ns}$ | $1 - 2\text{ KB}$ | $\sim \$10,000/\text{GB}$ |
+| **L1** | **L1 Cache** | On-chip SRAM | $0.5 - 2\text{ ns}$ | $32 - 128\text{ KB}$ | Embedded on-die (Very High) |
+| **L2** | **L2 Cache** | On-chip SRAM | $3 - 10\text{ ns}$ | $512\text{ KB} - 2\text{ MB}$ | Embedded on-die (Very High) |
+| **L3** | **L3 Cache** | Shared on-chip SRAM | $10 - 25\text{ ns}$ | $16 - 128\text{ MB}$ | Embedded on-die (High) |
+| **L4** | **Main Memory** | DDR4 / DDR5 SDRAM | $50 - 100\text{ ns}$ | $16 - 128\text{ GB}$ | $\sim \$3/\text{GB}$ |
+| **L5** | **Secondary Storage** | NVMe SSD / SATA NAND Flash | $10 - 100\ \mu\text{s}$ | $512\text{ GB} - 8\text{ TB}$ | Low ($\sim \$0.08/\text{GB}$) |
+| **L6** | **Tertiary Storage** | Magnetic HDD / Tape / Cloud | $5 - 15\text{ ms}$ | $10 - 100\text{ TB}$ | Extremely Low ($\sim \$0.02/\text{GB}$) |
 
 #### Hierarchy Scaling Trends:
 Moving from top (Registers) to bottom (Tertiary Disk):
@@ -70,24 +71,32 @@ Moving from top (Registers) to bottom (Tertiary Disk):
 
 ### 2. Physical Memory Technologies Compared
 
-```text
-SRAM Cell (6T Bistable Latch):        DRAM Cell (1T-1C Capacitor):
-      Vdd       Vdd                                Word Line (Row)
-       |         |                                      |
-     +---+     +---+                                    v
-     | P |     | P |                              +-----------+
-     +---+     +---+                              | Transistor|
-       |         |                                +-----------+
-       +----+----+                                      |
-       |    |    |                                      v
-     +---+  |  +---+                              +-----------+
-BL---| N |  +--| N |---~BL                        | Storage   | (Capacitor C)
-     +---+     +---+                              | Capacitor |
-       |         |                                +-----------+
-      Gnd       Gnd                                     |
-                                                       Gnd
-- No refresh needed; fast; low density.   - Must refresh; tiny cell; high density.
+```mermaid
+flowchart TD
+    subgraph SRAM["SRAM Cell (6T Bistable Latch)"]
+        VDD["Supply Rail (Vdd)"] --> P1["PMOS Pull-Up (Left)"]
+        VDD --> P2["PMOS Pull-Up (Right)"]
+        P1 --> L1["Storage Node Q"]
+        P2 --> L2["Complement Node ~Q"]
+        L1 <-->|"Cross-Coupled Latch"| L2
+        BL["Bitline (BL)"] <-->|"Access Gate"| L1
+        BLB["Bitline Bar (~BL)"] <-->|"Access Gate"| L2
+        L1 --> N1["NMOS Pull-Down (Left)"]
+        L2 --> N2["NMOS Pull-Down (Right)"]
+        N1 --> GND1["Ground (Gnd)"]
+        N2 --> GND1
+    end
+
+    subgraph DRAM["DRAM Cell (1T-1C Capacitor)"]
+        WL["Word Line (Row)"] -->|"Gate Control"| T1["Access Transistor (1T)"]
+        BitL["Bitline (Column)"] <-->|"Read/Write Charge"| T1
+        T1 --> CAP["Storage Capacitor (1C)"]
+        CAP --> GND2["Ground (Gnd)"]
+    end
 ```
+
+- **SRAM (6T Bistable Latch):** No refresh needed; sub-nanosecond access; low bit density (6 transistors per bit).
+- **DRAM (1T-1C Capacitor):** Must refresh periodically due to capacitor charge leakage; tiny cell footprint; high bit density.
 
 | Metric | Static RAM (SRAM) | Dynamic RAM (DRAM) | NAND Flash Memory | Magnetic Hard Disk |
 | :--- | :--- | :--- | :--- | :--- |
@@ -102,19 +111,19 @@ BL---| N |  +--| N |---~BL                        | Storage   | (Capacitor C)
 
 The effectiveness of the memory hierarchy rests on the empirical observation that programs do not access all code and data uniformly:
 
-```text
-Memory Address Space
-  ^
-  |        [ Loop Code Block ]  <--- High Temporal Locality (Instructions executed 10,000x)
-  |        +-----------------+
-  |        | Inst 1, 2, 3, 4 |
-  |        +-----------------+
-  |
-  |        [ Array Buffer ]     <--- High Spatial Locality (Elements A[0], A[1], A[2] in sequence)
-  |        +-----------------+
-  |        | A[0]| A[1]| A[2]|
-  |        +-----------------+
-  +--------------------------------------------------------> Time
+```mermaid
+flowchart LR
+    subgraph Temporal["Temporal Locality (Reuse Over Time)"]
+        direction LR
+        T1["Loop Code Block: Inst 1, 2, 3, 4"] -->|"Repeated Execution (10,000x)"| T2["Retained in Upper Cache (L1/L2)"]
+        T2 -.->|"Fast Cache Hits on Next Iteration"| T1
+    end
+
+    subgraph Spatial["Spatial Locality (Contiguous Address Space)"]
+        direction LR
+        S1["Access A[0]"] -->|"Sequential Fetch"| S2["Contiguous Cache Line: A[0], A[1], A[2]"]
+        S2 -->|"Next Address Prefetched"| S3["Fast Hits on A[1] and A[2]"]
+    end
 ```
 
 1. **Temporal Locality (Locality in Time):**
