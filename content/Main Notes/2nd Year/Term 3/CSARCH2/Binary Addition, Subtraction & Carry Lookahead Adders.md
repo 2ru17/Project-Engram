@@ -35,21 +35,34 @@ status: completed
 
 ### 1. Gate-Level Primitives: Half Adder and Full Adder
 
-```text
-Half Adder:                              Full Adder:
-   A ---+-------+                           A ---+-------+
-        |  XOR  |---> S                          |  XOR  |---+
-   B ---+-------+                           B ---+-------+   |   XOR  |---> S
-        |                                        |           +--------+
-        +-------+                           Cin -+-----------+
-        |  AND  |---> C                          |
-        +-------+                                +-------+
-                                                 |  AND  |---+
-                                            A ---+-------+   |
-                                                 |           |   OR   |---> Cout
-                                            B ---+-------+   +--------+
-                                                 |  AND  |---+
-                                            Cin -+-------+
+```mermaid
+flowchart LR
+    subgraph HalfAdder["Half Adder"]
+        direction LR
+        HA_A["A"] --> HA_XOR["XOR"]
+        HA_B["B"] --> HA_XOR
+        HA_XOR --> HA_S["S"]
+        HA_A --> HA_AND["AND"]
+        HA_B --> HA_AND
+        HA_AND --> HA_C["C"]
+    end
+
+    subgraph FullAdder["Full Adder"]
+        direction LR
+        FA_A["A"] --> FA_XOR1["XOR 1"]
+        FA_B["B"] --> FA_XOR1
+        FA_XOR1 --> FA_XOR2["XOR 2"]
+        FA_Cin["Cin"] --> FA_XOR2
+        FA_XOR2 --> FA_S["S"]
+
+        FA_XOR1 --> FA_AND1["AND 1"]
+        FA_Cin --> FA_AND1
+        FA_A --> FA_AND2["AND 2"]
+        FA_B --> FA_AND2
+        FA_AND1 --> FA_OR["OR"]
+        FA_AND2 --> FA_OR
+        FA_OR --> FA_Cout["Cout"]
+    end
 ```
 
 #### Boolean Formulations:
@@ -65,16 +78,24 @@ Half Adder:                              Full Adder:
 
 In an $n$-bit Ripple Carry Adder, each bit stage $i$ cannot finalize its sum $S_i$ or carry $C_{i+1}$ until stage $i-1$ has computed and stabilized $C_i$.
 
-```text
-       C4         C3         C2         C1         C0 (Cin)
-   <--------+ <--------+ <--------+ <--------+ <---------
-            |          |          |          |
-         +------+   +------+   +------+   +------+
-A3, B3 ->| FA 3 |->| FA 2 |->| FA 1 |->| FA 0 |<- A0, B0
-         +------+   +------+   +------+   +------+
-            |          |          |          |
-            v          v          v          v
-            S3         S2         S1         S0
+```mermaid
+flowchart LR
+    C0["C0 (Cin)"] --> FA0["FA 0"]
+    A0B0["A0, B0"] --> FA0
+    FA0 --> S0["S0"]
+    FA0 -->|"C1"| FA1["FA 1"]
+
+    A1B1["A1, B1"] --> FA1
+    FA1 --> S1["S1"]
+    FA1 -->|"C2"| FA2["FA 2"]
+
+    A2B2["A2, B2"] --> FA2
+    FA2 --> S2["S2"]
+    FA2 -->|"C3"| FA3["FA 3"]
+
+    A3B3["A3, B3"] --> FA3
+    FA3 --> S3["S3"]
+    FA3 --> C4["C4 (Cout)"]
 ```
 
 #### Delay Analysis:
@@ -94,23 +115,38 @@ $$A - B = A + (-B) = A + \overline{B} + 1$$
 
 This is implemented efficiently in hardware using XOR gates as programmable inverters controlled by a single signal $\text{Sub}$:
 
-```text
-         Sub (0 for ADD, 1 for SUB)
-          |
-          +-----------------------------+-----------+-------- (Cin = Sub)
-          |                             |           |
-          v                             v           v
-       +-----+                       +-----+     +-----+
- B3 -->| XOR |                 B1 -->| XOR | B0->| XOR |
-       +-----+                       +-----+     +-----+
-          | B3'                         | B1'       | B0'
-          v                             v           v
-       +------+      C2              +------+ C1 +------+
- A3 -->| FA 3 | <------------------- | FA 1 |<---| FA 0 | <-- A0
-       +------+                      +------+    +------+
-          |                             |           |
-          v                             v           v
-          S3                            S1          S0
+```mermaid
+flowchart TD
+    Sub["Sub (0 for ADD, 1 for SUB)"] --> XOR3["XOR 3"]
+    Sub --> XOR2["XOR 2"]
+    Sub --> XOR1["XOR 1"]
+    Sub --> XOR0["XOR 0"]
+    Sub -->|"Cin = Sub"| FA0["FA 0"]
+
+    B3["B3"] --> XOR3
+    B2["B2"] --> XOR2
+    B1["B1"] --> XOR1
+    B0["B0"] --> XOR0
+
+    XOR3 -->|"B3'"| FA3["FA 3"]
+    XOR2 -->|"B2'"| FA2["FA 2"]
+    XOR1 -->|"B1'"| FA1["FA 1"]
+    XOR0 -->|"B0'"| FA0
+
+    A3["A3"] --> FA3
+    A2["A2"] --> FA2
+    A1["A1"] --> FA1
+    A0["A0"] --> FA0
+
+    FA0 -->|"C1"| FA1
+    FA1 -->|"C2"| FA2
+    FA2 -->|"C3"| FA3
+    FA3 --> C4["C4 (Cout)"]
+
+    FA3 --> S3["S3"]
+    FA2 --> S2["S2"]
+    FA1 --> S1["S1"]
+    FA0 --> S0["S0"]
 ```
 
 - When $\text{Sub} = 0$: $B_i \oplus 0 = B_i$ and $C_0 = 0$, performing standard addition $A + B + 0$.
@@ -120,14 +156,10 @@ This is implemented efficiently in hardware using XOR gates as programmable inve
 
 Hardware must evaluate arithmetic overflow differently depending on data typing:
 
-```text
-Unsigned Overflow:                   Signed 2's Complement Overflow:
-Carry-Out from MSB (C_out)           Sign Discordance / Carry XOR:
-+-------------+                      +-----------------------------------+
-| Cout == 1   |                      | V = C_n ^ C_{n-1}                 |
-| => OVERFLOW |                      | (If Cout into MSB != Cout of MSB) |
-+-------------+                      +-----------------------------------+
-```
+| Arithmetic Mode | Detection Rule | Hardware Condition |
+| :--- | :--- | :--- |
+| **Unsigned Overflow** | Carry-out from MSB ($C_{\text{out}}$) | $C_{\text{out}} = 1 \implies \text{Overflow}$ |
+| **Signed 2's Complement Overflow** | Sign discordance / Carry XOR | $V = C_n \oplus C_{n-1}$ (carry into MSB $\neq$ carry out of MSB) |
 
 1. **Unsigned Arithmetic Overflow:**
    $$\text{Overflow}_{\text{unsigned}} = C_{\text{out}} \quad (\text{Carry bit } C_n = 1)$$
@@ -159,16 +191,12 @@ $$C_4 = G_3 + P_3 C_3 = G_3 + P_3 G_2 + P_3 P_2 G_1 + P_3 P_2 P_1 G_0 + P_3 P_2 
 #### Sum Generation:
 $$S_i = P_i \oplus C_i$$
 
-```text
-CLA Timing Path (Constant 4-Gate Delay for 4-bit block):
-Inputs A, B ---> [1. Compute Gi, Pi] (1 gate delay)
-                    |
-                    v
-                 [2. Compute Carries C1..C4 via 2-level AND-OR] (2 gate delays)
-                    |
-                    v
-                 [3. Compute Sums Si = Pi ^ Ci] (1 gate delay)
-                 Total Delay = 4 * t_gate (Independent of word size!)
+```mermaid
+flowchart TD
+    In["Inputs A, B, C0"] --> S1["1. Compute Gi and Pi (1 gate delay)"]
+    S1 --> S2["2. Compute Carries C1..C4 via 2-level AND-OR (2 gate delays)"]
+    S2 --> S3["3. Compute Sums Si = Pi XOR Ci (1 gate delay)"]
+    S3 --> Out["Total Delay = 4 * t_gate (Constant for 4-bit block)"]
 ```
 
 #### Hierarchical CLA (16-bit to 64-bit):

@@ -20,38 +20,18 @@ status: completed
 
 In a microprogrammed [[Control Unit]], machine-level assembly instructions are not executed by hardwired combinatorial logic alone. Instead, each machine instruction is interpreted as a sequence of elementary hardware operations known as **micro-operations** (or **RTL** — Register Transfer Language statements). These micro-operations are stored in a high-speed internal read-only or read-mostly memory called the **Control Memory (CM)**.
 
-```text
-                    ┌────────────────────────────┐
-                    │    Instruction Register    │
-                    │            (IR)            │
-                    └─────────────┬──────────────┘
-                                  │ (Opcode)
-                                  ▼
-                    ┌────────────────────────────┐
-                    │       Mapping Logic        │
-                    └─────────────┬──────────────┘
-                                  │
-                                  ▼
-      ┌────────────┐       ┌──────────────┐
-      │ SBR (Stack)│ ◄───► │  CAR / $\mu$PC   │ ◄─── Next Address Logic (MUX)
-      └────────────┘       └──────┬───────┘
-                                  │
-                                  ▼
-                    ┌────────────────────────────┐
-                    │       Control Memory       │
-                    │        (Micro-Store)       │
-                    └─────────────┬──────────────┘
-                                  │
-                                  ▼
-                    ┌────────────────────────────┐
-                    │    Microinstruction /      │
-                    │   Control Buffer Register  │
-                    └─────────────┬──────────────┘
-                                  │
-         ┌────────────────────────┴────────────────────────┐
-         ▼                                                 ▼
-  Control Signals                                  Sequencing Fields
-  (Gating, ALU, Memory)                            (CD, BR, Address)
+```mermaid
+flowchart TD
+    IR["Instruction Register (IR)"] -->|"Opcode"| Map["Mapping Logic"]
+    Map --> CAR["CAR / mu-PC"]
+    SBR["SBR (Stack)"] --> CAR
+    CAR --> SBR
+    NAL["Next Address Logic (MUX)"] --> CAR
+    CAR --> CM["Control Memory (Micro-Store)"]
+    CM --> CBR["Microinstruction / Control Buffer Register"]
+    CBR --> CS["Control Signals (Gating, ALU, Memory)"]
+    CBR --> SF["Sequencing Fields (CD, BR, Address)"]
+    SF --> NAL
 ```
 
 ---
@@ -63,32 +43,28 @@ The reference architecture investigated in this problem set is a classic **Singl
 - **Bus Contention Constraint:** At any given clock cycle, **at most one** register or functional unit may place data onto the bus ($\text{Source}_{out}$). However, **multiple** registers or listening units may simultaneously latch data from the bus ($\text{Destination}_{in}$).
 - **Gating Signals:** Every register $R_k$ is equipped with tri-state output gating ($R_{k,out}$) and input enable gating ($R_{k,in}$).
 
-```text
-                             Internal CPU Bus
-    ═══════════════════════════════════════════════════════════════════
-       ▲  │           ▲  │           ▲  │          ▲           │   ▲
-       │  ▼           │  ▼           │  ▼          │           ▼   │
-     ┌──────┐       ┌──────┐       ┌──────┐     ┌─────┐     ┌────┐ │
-     │  PC  │       │ MAR  │       │ MDR  │     │ IR  │     │ Y  │ │
-     └──┬───┘       └──┬───┘       └──┬───┘     └──┬──┘     └─┬──┘ │
-      PCout/in      MARin        MDRout/in        IRin        Yin  │
-                       │              │                            │
-                       ▼              ▼                            ▼
-                 [Address Bus]   [Data Bus]                 [MUX Input A]
-                 ──────────────────────────                 (SelectY / Select4)
-                        External Memory Bus                        │
-                                                                   ▼
-                                                             ┌──────────┐
-               Internal Bus (Input B) ─────────────────────► │   ALU    │
-                                                             └────┬─────┘
-                                                                  │
-                                                                  ▼ Zin
-                                                             ┌──────────┐
-                                                             │    Z     │
-                                                             └────┬─────┘
-                                                                  │ Zout
-                                                                  ▼
-    ═══════════════════════════════════════════════════════════════════
+```mermaid
+flowchart TD
+    subgraph ExtMem["External Memory Bus"]
+        AddrBus["Address Bus"]
+        DataBus["Data Bus"]
+    end
+    Bus["Internal CPU Bus"]
+    Bus -->|"PCin"| PC["Program Counter (PC)"]
+    PC -->|"PCout"| Bus
+    Bus -->|"MARin"| MAR["Memory Address Register (MAR)"]
+    Bus -->|"MDRin"| MDR["Memory Data Register (MDR)"]
+    MDR -->|"MDRout"| Bus
+    Bus -->|"IRin"| IR["Instruction Register (IR)"]
+    Bus -->|"Yin"| Y["Temporary Register (Y)"]
+    MAR --> AddrBus
+    MDR --> DataBus
+    DataBus --> MDR
+    Y --> MUX["MUX Input A (SelectY / Select4)"]
+    MUX --> ALU["ALU"]
+    Bus -->|"Input B"| ALU
+    ALU -->|"Zin"| Z["ALU Output Register (Z)"]
+    Z -->|"Zout"| Bus
 ```
 
 ---
@@ -156,13 +132,18 @@ $$\begin{array}{|c|c|c|c|c|c|c|c|c|c|}
 \hline
 \end{array}$$
 
-```text
- 31      27 26      22 21    18 17    15 14  13 12  11  10  9  8  7  6  5          0
-┌──────────┬──────────┬────────┬────────┬──────┬──────┬───┬─────┬─────┬─────────────┐
-│ SRC_OUT  │ DST_IN1  │ DST_IN2│ ALU_OP │ MUX  │ MEM  │ W │ CD  │ BR  │     AD      │
-│ (5 bits) │ (5 bits) │(4 bits)│(3 bits)│(2 b) │(2 b) │(1)│(2 b)│(2 b)│  (6 bits)   │
-└──────────┴──────────┴────────┴────────┴──────┴──────┴───┴─────┴─────┴─────────────┘
-```
+| Field | Bit Range | Width |
+| :--- | :---: | :---: |
+| `SRC_OUT` | Bits `31..27` | 5 bits |
+| `DST_IN1` | Bits `26..22` | 5 bits |
+| `DST_IN2` | Bits `21..18` | 4 bits |
+| `ALU_OP` | Bits `17..15` | 3 bits |
+| `MUX` | Bits `14..13` | 2 bits |
+| `MEM` | Bits `12..11` | 2 bits |
+| `W` (`WMFC`) | Bit `10` | 1 bit |
+| `CD` | Bits `9..8` | 2 bits |
+| `BR` | Bits `7..6` | 2 bits |
+| `AD` | Bits `5..0` | 6 bits |
 
 #### Field Encodings:
 - **$\text{SRC\_OUT}$ (5 bits):** `00000` = None, `00001` = $\text{PC}_{out}$, `00010` = $\text{MDR}_{out}$, `00011` = $\text{Z}_{out}$, `00100` = $\text{RSI}_{out} / \text{ESI}_{out}$, `00101` = $\text{RBX}_{out} / \text{EBX}_{out}$, `00110` = $\text{RAX}_{out} / \text{EAX}_{out}$, `00111` = $\text{RSP}_{out} / \text{ESP}_{out}$, `01000` = $\text{IRAF}_{out}$, `01001` = $\text{IRDF}_{out}$, `01010` = $\text{TEMP}_{out}$.

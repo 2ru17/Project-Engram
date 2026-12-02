@@ -20,27 +20,14 @@ status: completed
 
 Binary integer division is the most computationally demanding basic arithmetic operation executed by the Arithmetic Logic Unit ([[ALU]]). Unlike multiplication—which can be implemented as parallel summations or bit-pair recoding—division cannot easily compute reciprocals in fixed-point integer hardware. Consequently, hardware integer division is fundamentally performed via **sequential digit-recurrence algorithms** based on shift-and-subtract operations.
 
-```text
-                  ┌──────────────────────────────────────────────────────────┐
-                  │                Binary Integer Division                   │
-                  └────────────────────────────┬─────────────────────────────┘
-                                               │
-                ┌──────────────────────────────┴──────────────────────────────┐
-                ▼                                                             ▼
-   ┌─────────────────────────┐                                   ┌─────────────────────────┐
-   │    Restoring Division   │                                   │  Non-Restoring Division │
-   │ (Trial Subtraction with │                                   │ (Deferred Correction to │
-   │   Immediate Restore)    │                                   │      Next Cycle)        │
-   └────────────┬────────────┘                                   └────────────┬────────────┘
-                │                                                             │
-   ┌────────────┴────────────┐                                   ┌────────────┴────────────┐
-   ▼                         ▼                                   ▼                         ▼
-┌─────────────────────┐   ┌─────────────────────┐             ┌─────────────────────┐   ┌─────────────────────┐
-│ If A < 0:           │   │ If A >= 0:          │             │ If Prev A < 0:      │   │ If Prev A >= 0:     │
-│ - Restore: A <- A+M │   │ - Keep A            │             │ - Shift Left AQ     │   │ - Shift Left AQ     │
-│ - Set Q_0 <- 0      │   │ - Set Q_0 <- 1      │             │ - Add M: A <- A+M   │   │ - Sub M: A <- A-M   │
-└─────────────────────┘   └─────────────────────┘             │ - Set Q_0 <- ~A_MSB │   │ - Set Q_0 <- ~A_MSB │
-                                                              └─────────────────────┘   └─────────────────────┘
+```mermaid
+flowchart TD
+    Root["Binary Integer Division"] --> Rest["Restoring Division (Trial Subtraction with Immediate Restore)"]
+    Root --> NonRest["Non-Restoring Division (Deferred Correction to Next Cycle)"]
+    Rest --> RNeg["If A < 0: Restore A := A + M, Set Q_0 := 0"]
+    Rest --> RPos["If A >= 0: Keep A, Set Q_0 := 1"]
+    NonRest --> NRNeg["If Prev A < 0: Shift Left AQ, Add M (A := A + M), Set Q_0 := NOT A_MSB"]
+    NonRest --> NRPos["If Prev A >= 0: Shift Left AQ, Sub M (A := A - M), Set Q_0 := NOT A_MSB"]
 ```
 
 Every integer division operation satisfies the fundamental **Division Invariant**:
@@ -68,20 +55,15 @@ For an unsigned dividend of $k$ bits and a divisor of $k$ bits:
 - **Accumulator Register ($A$):** Holds partial remainders. Initialized to all zeros ($00\dots0_2$). Length = $k + 1$ bits (where $A_k$ is the sign bit).
 - **Pass Counter:** Initialized to $k$ (the number of bits in dividend $Q$).
 
-```text
-        ┌───────────────────────────────────┐
-        │       Divisor Register (M)        │ (k+1 bits)
-        └─────────────────┬─────────────────┘
-                          │
-                          ▼
-    ┌─────────────────────────────┬─────────────────────────────┐
-    │       Accumulator (A)       │    Dividend / Quotient (Q)  │
-    │         (k+1 bits)          │           (k bits)          │
-    └─────────────────────────────┴─────────────────────────────┘
-                  ▲                               ▲
-                  │                               │
-                  └─── [ Left Shift Registers ] ──┘
-                             (AQ << 1)
+```mermaid
+flowchart TD
+    subgraph AQ["Combined Register (A and Q)"]
+        A["Accumulator (A, k+1 bits)"]
+        Q["Dividend / Quotient (Q, k bits)"]
+    end
+    M["Divisor Register (M, k+1 bits)"] --> A
+    Shifter["Left Shift Registers (AQ << 1)"] --> A
+    Shifter --> Q
 ```
 
 ---
@@ -172,91 +154,15 @@ $$\text{Division: } 27 / 7 \implies \text{Quotient } Q = 3_{10} \; (00011_2), \q
 
 #### Comprehensive Cycle-by-Cycle Execution Trace:
 
-```text
-========================================================================================
-INITIAL STATE:
-  M  = 000111    -M = 111001
-  A  = 000000     Q = 11011
-========================================================================================
+- **Initial State:** $M = 000111_2$, $-M = 111001_2$, $A = 000000_2$, $Q = 11011_2$
 
-PASS 1:
-  1. Shift Left AQ:
-     A = 000001    Q = 1011_  (MSB of Q shifted into A)
-  2. Subtract M (A <-- A + (-M)):
-       A:    000001
-     + (-M): 111001
-     --------------
-       A:    111010
-  3. Sign Check: A_5 = 1 (Negative)
-     --> Restore A (A <-- A + M):
-         A:   111010
-       + M:   000111
-       -------------
-         A:   000001
-     --> Set Q_0 <-- 0: Q becomes 10110
-  >>> End of 1st Pass: A = 000001, Q = 10110
-
-PASS 2:
-  1. Shift Left AQ:
-     A = 000011    Q = 0110_  (MSB of Q shifted into A)
-  2. Subtract M (A <-- A + (-M)):
-       A:    000011
-     + (-M): 111001
-     --------------
-       A:    111100
-  3. Sign Check: A_5 = 1 (Negative)
-     --> Restore A (A <-- A + M):
-         A:   111100
-       + M:   000111
-       -------------
-         A:   000011
-     --> Set Q_0 <-- 0: Q becomes 01100
-  >>> End of 2nd Pass: A = 000011, Q = 01100
-
-PASS 3:
-  1. Shift Left AQ:
-     A = 000110    Q = 1100_  (MSB of Q shifted into A)
-  2. Subtract M (A <-- A + (-M)):
-       A:    000110
-     + (-M): 111001
-     --------------
-       A:    111111
-  3. Sign Check: A_5 = 1 (Negative)
-     --> Restore A (A <-- A + M):
-         A:   111111
-       + M:   000111
-       -------------
-         A:   000110
-     --> Set Q_0 <-- 0: Q becomes 11000
-  >>> End of 3rd Pass: A = 000110, Q = 11000
-
-PASS 4:
-  1. Shift Left AQ:
-     A = 001101    Q = 1000_  (MSB of Q shifted into A; A = 13 in decimal)
-  2. Subtract M (A <-- A + (-M)):
-       A:    001101
-     + (-M): 111001
-     --------------
-       A:   1000110  --> Truncated 6-bit A = 000110 (+6 in decimal)
-  3. Sign Check: A_5 = 0 (Non-negative)
-     --> No Restoration Needed (Keep A = 000110)
-     --> Set Q_0 <-- 1: Q becomes 10001
-  >>> End of 4th Pass: A = 000110, Q = 10001
-
-PASS 5:
-  1. Shift Left AQ:
-     A = 001101    Q = 0001_  (MSB of Q shifted into A; A = 13 in decimal)
-  2. Subtract M (A <-- A + (-M)):
-       A:    001101
-     + (-M): 111001
-     --------------
-       A:   1000110  --> Truncated 6-bit A = 000110 (+6 in decimal)
-  3. Sign Check: A_5 = 0 (Non-negative)
-     --> No Restoration Needed (Keep A = 000110)
-     --> Set Q_0 <-- 1: Q becomes 00011
-  >>> End of 5th Pass: A = 000110, Q = 00011
-========================================================================================
-```
+| Pass | Shift Left $AQ$ | Subtract $M$ ($A \leftarrow A + (-M)$) | Sign Check ($A_5$) & Restoration ($A + M$) | $Q_0$ Assignment | End-of-Pass ($A$, $Q$) |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **Pass 1** | `A = 000001`, `Q = 1011_` (MSB of `Q` shifted into `A`) | `000001 + 111001 = 111010` | $A_5 = 1$ (Negative) $\rightarrow$ Restore: `111010 + 000111 = 000001` | $Q_0 \leftarrow 0$ (`10110`) | `A = 000001`, `Q = 10110` |
+| **Pass 2** | `A = 000011`, `Q = 0110_` (MSB of `Q` shifted into `A`) | `000011 + 111001 = 111100` | $A_5 = 1$ (Negative) $\rightarrow$ Restore: `111100 + 000111 = 000011` | $Q_0 \leftarrow 0$ (`01100`) | `A = 000011`, `Q = 01100` |
+| **Pass 3** | `A = 000110`, `Q = 1100_` (MSB of `Q` shifted into `A`) | `000110 + 111001 = 111111` | $A_5 = 1$ (Negative) $\rightarrow$ Restore: `111111 + 000111 = 000110` | $Q_0 \leftarrow 0$ (`11000`) | `A = 000110`, `Q = 11000` |
+| **Pass 4** | `A = 001101` ($+13$), `Q = 1000_` (MSB of `Q` shifted into `A`) | `001101 + 111001 = 1000110` $\rightarrow$ 6-bit `A = 000110` ($+6$) | $A_5 = 0$ (Non-negative) $\rightarrow$ No restoration (Keep `000110`) | $Q_0 \leftarrow 1$ (`10001`) | `A = 000110`, `Q = 10001` |
+| **Pass 5** | `A = 001101` ($+13$), `Q = 0001_` (MSB of `Q` shifted into `A`) | `001101 + 111001 = 1000110` $\rightarrow$ 6-bit `A = 000110` ($+6$) | $A_5 = 0$ (Non-negative) $\rightarrow$ No restoration (Keep `000110`) | $Q_0 \leftarrow 1$ (`00011`) | `A = 000110`, `Q = 00011` |
 
 ---
 
@@ -282,87 +188,16 @@ PASS 5:
 
 #### Comprehensive Cycle-by-Cycle Execution Trace:
 
-```text
-========================================================================================
-INITIAL STATE:
-  M  = 000111    -M = 111001
-  A  = 000000     Q = 11011
-========================================================================================
+- **Initial State:** $M = 000111_2$, $-M = 111001_2$, $A = 000000_2$, $Q = 11011_2$
 
-PASS 1:
-  Previous A = 000000 (A_5 = 0, Non-negative)
-  1. Shift Left AQ:
-     A = 000001    Q = 1011_
-  2. Subtract M (A <-- A + (-M)):
-       A:    000001
-     + (-M): 111001
-     --------------
-       A:    111010
-  3. Sign Check & Quotient Bit:
-     New A_5 = 1 (Negative) --> Set Q_0 <-- NOT(1) = 0: Q becomes 10110
-  >>> End of 1st Pass: A = 111010, Q = 10110
-
-PASS 2:
-  Previous A = 111010 (A_5 = 1, Negative)
-  1. Shift Left AQ:
-     A was 111010 --> Shift left with MSB of Q (1) --> A = 110101
-     Q = 0110_
-  2. Add M (A <-- A + M):
-       A:    110101   (-11 in decimal)
-     + M:    000111   (+7 in decimal)
-     --------------
-       A:    111100   (-4 in decimal)
-  3. Sign Check & Quotient Bit:
-     New A_5 = 1 (Negative) --> Set Q_0 <-- NOT(1) = 0: Q becomes 01100
-  >>> End of 2nd Pass: A = 111100, Q = 01100
-
-PASS 3:
-  Previous A = 111100 (A_5 = 1, Negative)
-  1. Shift Left AQ:
-     A was 111100 --> Shift left with MSB of Q (0) --> A = 111000
-     Q = 1100_
-  2. Add M (A <-- A + M):
-       A:    111000   (-8 in decimal)
-     + M:    000111   (+7 in decimal)
-     --------------
-       A:    111111   (-1 in decimal)
-  3. Sign Check & Quotient Bit:
-     New A_5 = 1 (Negative) --> Set Q_0 <-- NOT(1) = 0: Q becomes 11000
-  >>> End of 3rd Pass: A = 111111, Q = 11000
-
-PASS 4:
-  Previous A = 111111 (A_5 = 1, Negative)
-  1. Shift Left AQ:
-     A was 111111 --> Shift left with MSB of Q (1) --> A = 111111
-     Q = 1000_
-  2. Add M (A <-- A + M):
-       A:    111111   (-1 in decimal)
-     + M:    000111   (+7 in decimal)
-     --------------
-       A:   1000110   --> Truncated 6-bit A = 000110 (+6 in decimal)
-  3. Sign Check & Quotient Bit:
-     New A_5 = 0 (Non-negative) --> Set Q_0 <-- NOT(0) = 1: Q becomes 10001
-  >>> End of 4th Pass: A = 000110, Q = 10001
-
-PASS 5:
-  Previous A = 000110 (A_5 = 0, Non-negative)
-  1. Shift Left AQ:
-     A was 000110 --> Shift left with MSB of Q (1) --> A = 001101  (+13 in decimal)
-     Q = 0001_
-  2. Subtract M (A <-- A + (-M)):
-       A:    001101   (+13 in decimal)
-     + (-M): 111001   (-7 in decimal)
-     --------------
-       A:   1000110   --> Truncated 6-bit A = 000110 (+6 in decimal)
-  3. Sign Check & Quotient Bit:
-     New A_5 = 0 (Non-negative) --> Set Q_0 <-- NOT(0) = 1: Q becomes 00011
-  >>> End of 5th Pass: A = 000110, Q = 00011
-
-FINAL CORRECTION STEP:
-  Check sign of final A: A_5 = 0 (Non-negative).
-  --> No post-loop restoration required! (A remains 000110)
-========================================================================================
-```
+| Pass | Previous $A$ & Sign | Shift Left $AQ$ | ALU Operation ($A + M$ or $A + (-M)$) | New $A_5$ & $Q_0 = \overline{A_5}$ | End-of-Pass ($A$, $Q$) |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **Pass 1** | `000000` ($A_5 = 0$, Non-neg) | `A = 000001`, `Q = 1011_` | Subtract $M$: `000001 + 111001 = 111010` | $A_5 = 1$ (Neg) $\rightarrow$ $Q_0 \leftarrow \overline{1} = 0$ (`10110`) | `A = 111010`, `Q = 10110` |
+| **Pass 2** | `111010` ($A_5 = 1$, Neg) | `A = 110101` (MSB of `Q` = `1`), `Q = 0110_` | Add $M$: `110101 (-11) + 000111 (+7) = 111100 (-4)` | $A_5 = 1$ (Neg) $\rightarrow$ $Q_0 \leftarrow \overline{1} = 0$ (`01100`) | `A = 111100`, `Q = 01100` |
+| **Pass 3** | `111100` ($A_5 = 1$, Neg) | `A = 111000` (MSB of `Q` = `0`), `Q = 1100_` | Add $M$: `111000 (-8) + 000111 (+7) = 111111 (-1)` | $A_5 = 1$ (Neg) $\rightarrow$ $Q_0 \leftarrow \overline{1} = 0$ (`11000`) | `A = 111111`, `Q = 11000` |
+| **Pass 4** | `111111` ($A_5 = 1$, Neg) | `A = 111111` (MSB of `Q` = `1`), `Q = 1000_` | Add $M$: `111111 (-1) + 000111 (+7) = 1000110` $\rightarrow$ 6-bit `A = 000110` ($+6$) | $A_5 = 0$ (Non-neg) $\rightarrow$ $Q_0 \leftarrow \overline{0} = 1$ (`10001`) | `A = 000110`, `Q = 10001` |
+| **Pass 5** | `000110` ($A_5 = 0$, Non-neg) | `A = 001101` ($+13$, MSB of `Q` = `1`), `Q = 0001_` | Subtract $M$: `001101 (+13) + 111001 (-7) = 1000110` $\rightarrow$ 6-bit `A = 000110` ($+6$) | $A_5 = 0$ (Non-neg) $\rightarrow$ $Q_0 \leftarrow \overline{0} = 1$ (`00011`) | `A = 000110`, `Q = 00011` |
+| **Final Correction** | `000110` ($A_5 = 0$, Non-neg) | — | No post-loop restoration required ($A$ remains `000110`) | — | `A = 000110`, `Q = 00011` |
 
 ---
 

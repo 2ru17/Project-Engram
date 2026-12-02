@@ -34,65 +34,63 @@ status: completed
 
 ### 1. Hardwired vs. Microprogrammed Control Units
 
-```text
-+--------------------------------------------------------------------------+
-|                  HARDWIRED vs. MICROPROGRAMMED COMPARISON                |
-|                                                                          |
-| Feature             | Hardwired Control        | Microprogrammed Control |
-|---------------------+--------------------------+-------------------------|
-| Implementation      | Combinational Gate Array | Control Store ROM/RAM   |
-| Execution Speed     | Extremely Fast (sub-ns)  | Slower (ROM read cycle) |
-| Modification / Patch| Impossible (silicon spin)| Easy (firmware update)  |
-| Instruction Set     | Simple, RISC style       | Complex, CISC style     |
-| Silicon Die Area    | Grows with ISA complexity| Structured, compact     |
-+--------------------------------------------------------------------------+
-```
+| Feature | Hardwired Control | Microprogrammed Control |
+| :--- | :--- | :--- |
+| **Implementation** | Combinational Gate Array | Control Store ROM/RAM |
+| **Execution Speed** | Extremely Fast (sub-ns) | Slower (ROM read cycle) |
+| **Modification / Patch** | Impossible (requires silicon respin) | Easy (firmware update) |
+| **Instruction Set** | Simple, RISC style | Complex, CISC style |
+| **Silicon Die Area** | Grows with ISA complexity | Structured, compact |
 
-```text
-Microprogrammed Control Unit Architecture:
-+-------------------+      +----------------------+      +--------------------+
-| Instruction Reg   | ---> | Starting Address     | ---> | Microprogram       |
-| (IR Opcode Field) |      | Generator / Decoder  |      | Counter (mu-PC)    |
-+-------------------+      +----------------------+      +--------------------+
-                                                                    |
-                                                                    v
-+-----------------------------------------------------------------------------+
-|                      CONTROL STORE MEMORY (ROM / SRAM)                      |
-|                      (Contains all micro-routines)                          |
-+-----------------------------------------------------------------------------+
-                                     |
-                                     v
-+-----------------------------------------------------------------------------+
-|                     MICROINSTRUCTION REGISTER (mu-IR)                       |
-|  +------------------------------------------------+----------------------+  |
-|  |             Control Signal Fields              | Next Address Field   |  |
-|  +------------------------------------------------+----------------------+  |
-+-----------------------------------------------------------------------------+
-           |                                                   |
-           v                                                   v
-   [Datapath Lines: PC_out, MAR_in, ALU_Add, etc.]     [Branch Multiplexer]
+```mermaid
+flowchart TD
+    IR["Instruction Register (IR Opcode Field)"] --> SAG["Starting Address Generator / Decoder"]
+    SAG --> muPC["Microprogram Counter (mu-PC)"]
+    muPC --> CS["Control Store Memory (ROM / SRAM, holds micro-routines)"]
+    CS --> muIR
+
+    subgraph muIR["Microinstruction Register (mu-IR)"]
+        CtrlFields["Control Signal Fields"]
+        NextAddr["Next Address Field"]
+    end
+
+    CtrlFields --> Datapath["Datapath Lines (PC_out, MAR_in, ALU_Add, etc.)"]
+    NextAddr --> BranchMux["Branch Multiplexer"]
+    BranchMux -->|"Next Microaddress"| muPC
 ```
 
 ### 2. Horizontal vs. Vertical Microprogramming
 
-```text
-Horizontal Microinstruction (Wide & Direct):
-+---------+--------+--------+-------+-------+------+-----+---------+
-| PC_out  | MAR_in | Read   | Y_in  | ADD   | Z_in | ... | END     | (1 bit each)
-+---------+--------+--------+-------+-------+------+-----+---------+
+**Horizontal Microinstruction (Wide & Direct):**
+
+| `PC_out` | `MAR_in` | `Read` | `Y_in` | `ADD` | `Z_in` | `...` | `END` |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 bit | 1 bit | 1 bit | 1 bit | 1 bit | 1 bit | ... | 1 bit |
+
 - No decoding delay; wide control memory (e.g., 64 to 128 bits per word).
 
-Vertical Microinstruction (Compact & Encoded):
-+----------------+----------------+----------------+----------------+
-| ALU Op (4b)    | Bus Source(4b) | Bus Dest(4b)   | Branch Ctr(3b) |
-+----------------+----------------+----------------+----------------+
-        |                |                |
-        v                v                v
-   [4-to-16 Dec]    [4-to-16 Dec]    [4-to-16 Dec]
-        |                |                |
-   (ALU Signals)    (R_out Lines)    (R_in Lines)
-- Small control memory; introduces gate delay through decoders.
+**Vertical Microinstruction (Compact & Encoded):**
+
+```mermaid
+flowchart TD
+    subgraph VertWord["Vertical Microinstruction Word"]
+        ALUOp["ALU Op (4 bits)"]
+        BusSrc["Bus Source (4 bits)"]
+        BusDst["Bus Dest (4 bits)"]
+        BrCtrl["Branch Control (3 bits)"]
+    end
+
+    ALUOp --> Dec1["4-to-16 Decoder"]
+    BusSrc --> Dec2["4-to-16 Decoder"]
+    BusDst --> Dec3["4-to-16 Decoder"]
+
+    Dec1 --> ALUSig["ALU Signals"]
+    Dec2 --> ROut["R_out Lines"]
+    Dec3 --> RIn["R_in Lines"]
+    BrCtrl --> Seq["Sequencer Control"]
 ```
+
+- Small control memory; introduces gate delay through decoders.
 
 ### 3. Master Microinstruction Sequences for Single-Bus CPU
 

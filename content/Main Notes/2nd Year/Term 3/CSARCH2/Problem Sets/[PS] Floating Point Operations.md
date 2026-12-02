@@ -20,42 +20,15 @@ status: completed
 
 Floating-point addition and subtraction are significantly more complex than integer arithmetic because operands generally possess different exponents. Before significands can be added or subtracted, they must be shifted so that both numbers share a common exponent.
 
-```text
-                        Floating-Point Addition/Subtraction Pipeline
-                        
-┌───────────────────────┐     ┌───────────────────────┐
-│  Operand 1 (s1,e1,m1) │     │  Operand 2 (s2,e2,m2) │
-└──────────┬────────────┘     └──────────┬────────────┘
-           │                             │
-           └──────────────┬──────────────┘
-                          ▼
-            ┌───────────────────────────┐
-            │ 1. Compare Exponents      │  Δe = |e1 - e2|
-            └─────────────┬─────────────┘
-                          ▼
-            ┌───────────────────────────┐
-            │ 2. Align Significands     │  Right-shift smaller significand by Δe;
-            │    (Extract G, R, S bits) │  Capture Guard, Round, Sticky bits
-            └─────────────┬─────────────┘
-                          ▼
-            ┌───────────────────────────┐
-            │ 3. Add / Sub Significands │  Perform addition/subtraction on extended
-            │    (with G, R, S)         │  significand + G, R, S registers
-            └─────────────┬─────────────┘
-                          ▼
-            ┌───────────────────────────┐
-            │ 4. Normalize Result       │  Shift left (cancellation) or right (carry)
-            │    (Adjust Exponent)      │  Update exponent accordingly
-            └─────────────┬─────────────┘
-                          ▼
-            ┌───────────────────────────┐
-            │ 5. Round (IEEE-754)       │  Apply Round-to-Nearest-Even using G, R, S
-            │    (Check Overflow/Under) │  Re-normalize if rounding causes carry
-            └─────────────┬─────────────┘
-                          ▼
-            ┌───────────────────────────┐
-            │ Final Repacked FP Result  │
-            └───────────────────────────┘
+```mermaid
+flowchart TD
+    Op1["Operand 1 (s1, e1, m1)"] --> S1
+    Op2["Operand 2 (s2, e2, m2)"] --> S1
+    S1["1. Compare Exponents (delta_e = abs(e1 - e2))"] --> S2["2. Align Significands (Right-shift smaller significand by delta_e; extract G, R, S bits)"]
+    S2 --> S3["3. Add / Sub Significands (Operate on extended significand + G, R, S registers)"]
+    S3 --> S4["4. Normalize Result (Shift left for cancellation or right for carry; adjust exponent)"]
+    S4 --> S5["5. Round IEEE-754 (Round-to-Nearest-Even using G, R, S; re-normalize on carry; check overflow/underflow)"]
+    S5 --> S6["6. Final Repacked FP Result"]
 ```
 
 ---

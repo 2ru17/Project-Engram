@@ -41,21 +41,10 @@ status: completed
 
 Every IEEE 754 binary floating-point word is partitioned into three distinct bit fields:
 
-```text
-IEEE 754 Single Precision (32-bit / Binary32):
- 31 30        23 22                                                 0
-+--+------------+----------------------------------------------------+
-|S |  E' (8b)   |                     f (23b)                        |
-+--+------------+----------------------------------------------------+
- Sign  Biased Exp                   Fraction
-
-IEEE 754 Double Precision (64-bit / Binary64):
- 63 62              52 51                                           0
-+--+------------------+----------------------------------------------+
-|S |     E' (11b)     |                   f (52b)                    |
-+--+------------------+----------------------------------------------+
- Sign    Biased Exp                      Fraction
-```
+| Format | Sign ($S$) | Biased Exponent ($E'$) | Fraction ($f$) |
+| :--- | :--- | :--- | :--- |
+| **Single Precision (32-bit / Binary32)** | Bit 31 (1 bit) | Bits 30–23 (8 bits) | Bits 22–0 (23 bits) |
+| **Double Precision (64-bit / Binary64)** | Bit 63 (1 bit) | Bits 62–52 (11 bits) | Bits 51–0 (52 bits) |
 
 #### Field Specifications & Mathematical Formulas:
 
@@ -78,17 +67,13 @@ $$\text{Value} = (-1)^S \times (1.f)_2 \times 2^{E' - \text{Bias}}$$
 
 The exponent field $E'$ serves as a master mode selector partitioning the number space into normalized numbers, denormals, and special mathematical states:
 
-```text
-+--------------------------------------------------------------------------+
-|                       IEEE 754 ENCODING MAP (Single Prec)                |
-|                                                                          |
-|  E' = 0, f = 0           -->  Signed Zero (+0.0 or -0.0)                 |
-|  E' = 0, f != 0          -->  Denormalized / Subnormal ((-1)^S * 0.f * 2^-126)
-|  E' in [1, 254]          -->  Normalized Numbers ((-1)^S * 1.f * 2^(E'-127))
-|  E' = 255, f = 0         -->  Signed Infinity (+inf or -inf)             |
-|  E' = 255, f != 0        -->  Not a Number (NaN: qNaN vs sNaN)           |
-+--------------------------------------------------------------------------+
-```
+| Biased Exponent ($E'$) | Fraction ($f$) | Encoding Regime (Single Precision) | Value Formula |
+| :--- | :--- | :--- | :--- |
+| $E' = 0$ | $f = 0$ | Signed Zero | $+0.0$ or $-0.0$ |
+| $E' = 0$ | $f \neq 0$ | Denormalized / Subnormal | $(-1)^S \times 0.f \times 2^{-126}$ |
+| $E' \in [1, 254]$ | Any | Normalized Numbers | $(-1)^S \times 1.f \times 2^{E' - 127}$ |
+| $E' = 255$ | $f = 0$ | Signed Infinity | $+\infty$ or $-\infty$ |
+| $E' = 255$ | $f \neq 0$ | Not a Number (NaN) | qNaN vs. sNaN |
 
 | State / Class | Sign ($S$) | Biased Exponent ($E'$) | Fraction ($f$) | Exact Mathematical Value |
 | :--- | :--- | :--- | :--- | :--- |
@@ -105,18 +90,10 @@ The exponent field $E'$ serves as a master mode selector partitioning the number
 
 In early floating-point systems without denormals, any computation producing a result smaller than the minimum normalized number ($N_{\min} = 1.0 \times 2^{-126} \approx 1.175 \times 10^{-38}$) was abruptly flushed to zero (**Flush-to-Zero / Sudden Underflow**). This created a dangerous "underflow gap" where $X - Y = 0$ could occur even when $X \neq Y$.
 
-```text
-Underflow Gap Comparison:
-Sudden Underflow (Without Denormals):
-  0 -----------------------[ Underflow Gap ]---------------------> 1.0 x 2^-126
-  +----------------------------------------------------------------+
-  0                                                               N_min
-
-Gradual Underflow (With IEEE 754 Denormals):
-  0 ----|-------|-------|-------|-------|-------|-----------------> 1.0 x 2^-126
-  +-----+-------+-------+-------+-------+-------+------------------+
-  0   2^-149  2^-148  2^-147                     ...              N_min
-```
+| Underflow Behavior | Range $(0, N_{\min})$ where $N_{\min} = 1.0 \times 2^{-126}$ | Step Granularity Near Zero | Hardware Consequence |
+| :--- | :--- | :--- | :--- |
+| **Sudden Underflow** *(Without Denormals)* | Empty underflow gap (all values $< 2^{-126}$ flushed to $0$) | Jump directly from $0$ to $2^{-126}$ | $X - Y = 0$ can occur even when $X \neq Y$ |
+| **Gradual Underflow** *(With IEEE 754 Denormals)* | Populated subnormal values: $2^{-149}, 2^{-148}, 2^{-147}, \dots, (1 - 2^{-23}) \times 2^{-126}$ | Uniform spacing of $2^{-149}$ down to $0$ | Preserves $X - Y = 0 \iff X = Y$ |
 
 - **Denormal Exponent Invariant:** For denormals ($E' = 0$), the exponent is **not** $0 - 127 = -127$. It is fixed at $E = 1 - \text{Bias} = 1 - 127 = -126$ (single) or $-1022$ (double).
 - **Smallest Non-Zero Denormal (Single Precision):**
@@ -144,10 +121,11 @@ Gradual Underflow (With IEEE 754 Denormals):
    - Pad with 14 trailing zeros to fill 23 bits:
      $$f = 11011010100000000000000_2$$
 6. **Assemble 32-bit Word & Pack into Hex:**
-   ```text
-   Sign (1b) | Biased Exponent (8b) | Fraction (23b)
-       1     |     10000101         | 11011010100000000000000
-   ```
+
+| Sign (1b) | Biased Exponent (8b) | Fraction (23b) |
+| :---: | :---: | :---: |
+| `1` | `10000101` | `11011010100000000000000` |
+
    Group into nibbles (4 bits):
    $$\underbrace{1100}_{C}\ \underbrace{0010}_{2}\ \underbrace{1110}_{E}\ \underbrace{1101}_{D}\ \underbrace{0100}_{4}\ \underbrace{0000}_{0}\ \underbrace{0000}_{0}\ \underbrace{0000}_{0}$$
 

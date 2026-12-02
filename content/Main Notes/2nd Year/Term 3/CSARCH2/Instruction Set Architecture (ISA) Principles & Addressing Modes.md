@@ -35,12 +35,11 @@ status: completed
 
 A machine instruction consists of functional bit fields:
 
-```text
-General Machine Instruction Format:
-+---------------+-------------------+---------------------+--------------------+
-|  Opcode Field | Mode / Type Spec  | Source Operand(s)   | Destination / Disp |
-+---------------+-------------------+---------------------+--------------------+
-```
+**General Machine Instruction Format:**
+
+| Opcode Field | Mode / Type Spec | Source Operand(s) | Destination / Disp |
+| :--- | :--- | :--- | :--- |
+| Specifies operation code (`ADD`, `MOV`, `JMP`) | Encodes addressing mode and operand type | Identifies source register(s) or immediate | Specifies destination register or address displacement |
 
 #### Instruction Architecture Classifications (By Address Count):
 To evaluate the expression $X = (A + B) \times (C - D)$:
@@ -81,42 +80,32 @@ To evaluate the expression $X = (A + B) \times (C - D)$:
 
 ### 2. CISC vs. RISC Design Paradigms
 
-```text
-+--------------------------------------------------------------------------+
-|                       CISC vs. RISC COMPARISON                           |
-|                                                                          |
-| Feature                | CISC (e.g. x86)        | RISC (e.g. RISC-V/ARM) |
-|------------------------+------------------------+------------------------|
-| Instruction Length     | Variable (1 to 15 B)   | Fixed (strictly 32-bit)|
-| Arithmetic Operands    | Register & Memory      | Registers Only         |
-| Memory Access Paradigm | Direct memory ops      | Strict Load/Store Only |
-| Addressing Modes       | Rich & Complex (10+)   | Minimal (2 to 4)       |
-| Control Unit Design    | Microprogrammed ROM    | Hardwired Fast Logic   |
-| Register Count         | Few (8 to 16 GPRs)     | Many (32 to 128 GPRs)  |
-| Pipeline Efficiency    | Complex variable CPI   | Single-cycle goal CPI~1|
-+--------------------------------------------------------------------------+
-```
+| Feature | CISC (e.g., x86) | RISC (e.g., RISC-V / ARM) |
+| :--- | :--- | :--- |
+| **Instruction Length** | Variable (1 to 15 B) | Fixed (strictly 32-bit) |
+| **Arithmetic Operands** | Register & Memory | Registers Only |
+| **Memory Access Paradigm** | Direct memory ops | Strict Load/Store Only |
+| **Addressing Modes** | Rich & Complex (10+) | Minimal (2 to 4) |
+| **Control Unit Design** | Microprogrammed ROM | Hardwired Fast Logic |
+| **Register Count** | Few (8 to 16 GPRs) | Many (32 to 128 GPRs) |
+| **Pipeline Efficiency** | Complex variable CPI | Single-cycle goal ($\text{CPI} \approx 1$) |
 
 ### 3. Comprehensive Addressing Modes Catalog
 
 The addressing mode specifies how hardware translates instruction address fields into the runtime **Effective Address ($EA$)**:
 
-```text
-+---------------------------------------------------------------------------------------+
-| Mode Name              | Syntax / Notation     | Effective Address (EA) Formula       |
-|------------------------+-----------------------+--------------------------------------|
-| 1. Immediate           | #Value / $100         | Operand = Value (No memory fetch)    |
-| 2. Direct / Absolute   | [0x4000] / ALPHA      | EA = Address Field (A)               |
-| 3. Register            | R1 / EAX              | EA = Register R (In CPU register)    |
-| 4. Register Indirect   | [R1] / (R1)           | EA = [R1] (Contents of register R1)  |
-| 5. Displacement / Base | [RBX + 16]            | EA = [RBX] + Displacement            |
-| 6. Indexed             | [ALPHA + ESI]         | EA = ALPHA + [ESI]                   |
-| 7. Scaled Index (SIB)  | [EBX + ESI*4 + ALPHA] | EA = [EBX] + [ESI] * Scale + ALPHA   |
-| 8. PC-Relative         | [PC + Offset] / JMP L | EA = [PC] + Offset                   |
-| 9. Autoincrement       | [R1]+                 | EA = [R1], then R1 = R1 + Size       |
-| 10. Autodecrement      | -[R1]                 | R1 = R1 - Size, then EA = [R1]       |
-+---------------------------------------------------------------------------------------+
-```
+| Mode Name | Syntax / Notation | Effective Address ($EA$) Formula |
+| :--- | :--- | :--- |
+| **1. Immediate** | `#Value / $100` | $\text{Operand} = \text{Value}$ (No memory fetch) |
+| **2. Direct / Absolute** | `[0x4000] / ALPHA` | $EA = \text{Address Field } (A)$ |
+| **3. Register** | `R1 / EAX` | $EA = \text{Register } R$ (In CPU register) |
+| **4. Register Indirect** | `[R1] / (R1)` | $EA = [R1]$ (Contents of register `R1`) |
+| **5. Displacement / Base** | `[RBX + 16]` | $EA = [RBX] + \text{Displacement}$ |
+| **6. Indexed** | `[ALPHA + ESI]` | $EA = \text{ALPHA} + [ESI]$ |
+| **7. Scaled Index (SIB)** | `[EBX + ESI*4 + ALPHA]` | $EA = [EBX] + [ESI] \times \text{Scale} + \text{ALPHA}$ |
+| **8. PC-Relative** | `[PC + Offset] / JMP L` | $EA = [PC] + \text{Offset}$ |
+| **9. Autoincrement** | `[R1]+` | $EA = [R1]$, then $R_1 \leftarrow R_1 + \text{Size}$ |
+| **10. Autodecrement** | `-[R1]` | $R_1 \leftarrow R_1 - \text{Size}$, then $EA = [R_1]$ |
 
 #### Detailed Examination of Complex Modes:
 

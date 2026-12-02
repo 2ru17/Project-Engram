@@ -38,42 +38,17 @@ status: completed
 
 ### 1. Curriculum Architectural Map & Formula Matrix
 
-```text
-+-------------------------------------------------------------------------------+
-|                      CSARCH2 COMPLETE FORMULA MATRIX                          |
-|                                                                               |
-| 1. CPU Execution Time:                                                        |
-|    CPU Time = (Instruction Count * CPI) / Clock Frequency                     |
-|                                                                               |
-| 2. Amdahl's Law Speedup:                                                      |
-|    S_overall = 1 / ((1 - F) + (F / k))                                        |
-|                                                                               |
-| 3. Signed 2's Complement Overflow:                                            |
-|    V = C_n ^ C_{n-1}  (Overflow if carry into MSB != carry out of MSB)        |
-|                                                                               |
-| 4. Carry Lookahead Recurrences:                                               |
-|    G_i = A_i * B_i,   P_i = A_i ^ B_i,   C_{i+1} = G_i + P_i * C_i            |
-|                                                                               |
-| 5. Radix-4 Booth's Multiplier Factor:                                         |
-|    X_i = -2 * Q_{2i+1} + Q_{2i} + Q_{2i-1}                                    |
-|                                                                               |
-| 6. IEEE 754 Normalized Real Value:                                            |
-|    Value = (-1)^S * (1.f)_2 * 2^(E' - Bias)                                   |
-|    Single Prec: Bias = 127; Double Prec: Bias = 1023                          |
-|    Denormalized: Value = (-1)^S * (0.f)_2 * 2^(1 - Bias)                      |
-|                                                                               |
-| 7. Cache Address Field Bit Splitting:                                         |
-|    Offset bits: w = log2(Bytes per block)                                     |
-|    Direct Map: Line bits k = log2(Lines), Tag bits t = n - k - w              |
-|    k-Way Set:  Set bits s = log2(Sets = Lines/k), Tag bits t = n - s - w      |
-|                                                                               |
-| 8. Multi-Level AMAT:                                                          |
-|    AMAT = t_h1 + m1 * (t_h2 + m2 * (t_h3 + m3 * t_DRAM))                      |
-|                                                                               |
-| 9. Ideal Pipeline Speedup:                                                    |
-|    S_k = (n * k) / (k + n - 1) ---> k  (as n -> infinity)                     |
-+-------------------------------------------------------------------------------+
-```
+| # | Concept / Metric | Architectural Formula | Notes & Definitions |
+| :---: | :--- | :--- | :--- |
+| **1** | **CPU Execution Time** | $\text{CPU Time} = \frac{\text{Instruction Count} \times \text{CPI}}{\text{Clock Frequency}}$ | Fundamental processor performance equation |
+| **2** | **Amdahl's Law Speedup** | $S_{\text{overall}} = \frac{1}{(1 - F) + \frac{F}{k}}$ | $F =$ enhanced fraction; $k =$ speedup factor |
+| **3** | **Signed 2's Complement Overflow** | $V = C_n \oplus C_{n-1}$ | Overflow occurs if carry into MSB $\neq$ carry out of MSB |
+| **4** | **Carry Lookahead Recurrences** | $G_i = A_i \cdot B_i,\quad P_i = A_i \oplus B_i,\quad C_{i+1} = G_i + P_i \cdot C_i$ | Parallel carry generation ($G_i$) and propagation ($P_i$) |
+| **5** | **Radix-4 Booth's Multiplier Factor** | $X_i = -2 \cdot Q_{2i+1} + Q_{2i} + Q_{2i-1}$ | Bit-pair recoding factor $X_i \in \{0, \pm 1, \pm 2\}$ |
+| **6** | **IEEE 754 Real Value** | Normalized: $(-1)^S \times (1.f)_2 \times 2^{E' - \text{Bias}}$; Denormalized: $(-1)^S \times (0.f)_2 \times 2^{1 - \text{Bias}}$ | Single Prec: $\text{Bias} = 127$; Double Prec: $\text{Bias} = 1023$ |
+| **7** | **Cache Address Field Bit Splitting** | $w = \log_2(\text{Bytes per block})$; Direct Map: $k = \log_2(\text{Lines}),\ t = n - k - w$; $k$-Way Set: $s = \log_2(\text{Sets} = \text{Lines}/k),\ t = n - s - w$ | $n =$ total address width; $t =$ tag bits; $w =$ offset bits |
+| **8** | **Multi-Level AMAT** | $\text{AMAT} = t_{h1} + m_1 \cdot \left(t_{h2} + m_2 \cdot (t_{h3} + m_3 \cdot t_{\text{DRAM}})\right)$ | Nested hit time ($t_{hi}$) and local miss rate ($m_i$) |
+| **9** | **Ideal Pipeline Speedup** | $S_k = \frac{n \cdot k}{k + n - 1}$ | Approaches $S_k \to k$ as instruction count $n \to \infty$ |
 
 ## Worked Examples / Calculations / Hardware Traces
 

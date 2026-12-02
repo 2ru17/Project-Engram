@@ -48,9 +48,9 @@ This problem set explores three core architectural topics:
 
 When a numeric datum spanning $k$ bytes with value $V = \sum_{i=0}^{k-1} B_i \cdot 256^i$ (where $B_0$ is the Least Significant Byte and $B_{k-1}$ is the Most Significant Byte) is stored starting at base memory address $A$:
 
-```text
-Value: [ B_{k-1} (MSB) ] ... [ B_2 ] [ B_1 ] [ B_0 (LSB) ]
-```
+| Byte Position | $B_{k-1}$ (MSB) | $\dots$ | $B_2$ | $B_1$ | $B_0$ (LSB) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Significance Weight** | $256^{k-1}$ | $\dots$ | $256^2$ | $256^1$ | $256^0$ |
 
 - **Little-Endian (LE):** The **Least Significant Byte (LSB)** is stored at the lowest memory address ($A$). Successive bytes of increasing significance are stored at increasing addresses:
   $$\text{Address}(A + i) = B_i \quad \text{for } i = 0, 1, \dots, k-1$$
@@ -202,12 +202,24 @@ $$\mathbf{\text{Answer: 0x123456789ABCDEF1}}$$
 
 #### Complete Structural Breakdown of `0x58ABCDEF12345679`:
 
-```text
-Hex Digits:    5    8    A    B    C    D    E    F    1    2    3    4    5    6    7    9
-Nibble Index: N15  N14  N13  N12  N11  N10  N9   N8   N7   N6   N5   N4   N3   N2   N1   N0
-Byte Index:   [     Byte 7     ]  [     Byte 6     ]  [     Byte 5     ]  [     Byte 4     ]  [     Byte 3     ]  [     Byte 2     ]  [     Byte 1     ]  [     Byte 0     ]
-Word Index:   [                   Word 1 (Most Significant Word)                   ]  [                   Word 0 (Least Significant Word)                  ]
-```
+| Word Index | Byte Index | Nibble Index | Hex Digit |
+| :--- | :---: | :---: | :---: |
+| **Word 1 (Most Significant Word)** | Byte 7 (MSB) | `N15` (MSN) | `5` |
+| **Word 1 (Most Significant Word)** | Byte 7 (MSB) | `N14` | `8` |
+| **Word 1 (Most Significant Word)** | Byte 6 | `N13` | `A` |
+| **Word 1 (Most Significant Word)** | Byte 6 | `N12` | `B` |
+| **Word 1 (Most Significant Word)** | Byte 5 | `N11` | `C` |
+| **Word 1 (Most Significant Word)** | Byte 5 | `N10` | `D` |
+| **Word 1 (Most Significant Word)** | Byte 4 | `N9` | `E` |
+| **Word 1 (Most Significant Word)** | Byte 4 | `N8` | `F` |
+| **Word 0 (Least Significant Word)** | Byte 3 | `N7` | `1` |
+| **Word 0 (Least Significant Word)** | Byte 3 | `N6` | `2` |
+| **Word 0 (Least Significant Word)** | Byte 2 | `N5` | `3` |
+| **Word 0 (Least Significant Word)** | Byte 2 | `N4` | `4` |
+| **Word 0 (Least Significant Word)** | Byte 1 | `N3` | `5` |
+| **Word 0 (Least Significant Word)** | Byte 1 | `N2` | `6` |
+| **Word 0 (Least Significant Word)** | Byte 0 (LSB) | `N1` | `7` |
+| **Word 0 (Least Significant Word)** | Byte 0 (LSB) | `N0` (LSN) | `9` |
 
 Full binary representation:
 $$\underbrace{0101}_{5} \; \underbrace{1000}_{8} \; \underbrace{1010}_{\text{A}} \; \underbrace{1011}_{\text{B}} \; \underbrace{1100}_{\text{C}} \; \underbrace{1101}_{\text{D}} \; \underbrace{1110}_{\text{E}} \; \underbrace{1111}_{\text{F}} \; \underbrace{0001}_{1} \; \underbrace{0010}_{2} \; \underbrace{0011}_{3} \; \underbrace{0100}_{4} \; \underbrace{0101}_{5} \; \underbrace{0110}_{6} \; \underbrace{0111}_{7} \; \underbrace{1001}_{9}$$

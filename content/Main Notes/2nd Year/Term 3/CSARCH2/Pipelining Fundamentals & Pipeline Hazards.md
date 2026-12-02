@@ -97,17 +97,18 @@ Let:
 - $\tau =$ Clock cycle time of the pipelined processor, defined by the slowest stage plus latch overhead:
   $$\tau = \max(\tau_1, \tau_2, \dots, \tau_k) + d_{\text{latch}}$$
 
-```text
-Timing Progression for n Instructions in a k-Stage Pipeline:
-Clock Cycle:   1    2    3    4    5    6    7    8    9
-Inst 1:       [IF] [ID] [EX] [MEM][WB]
-Inst 2:            [IF] [ID] [EX] [MEM][WB]
-Inst 3:                 [IF] [ID] [EX] [MEM][WB]
-Inst 4:                      [IF] [ID] [EX] [MEM][WB]
-Inst 5:                           [IF] [ID] [EX] [MEM][WB]
-              |<--- k cycles --->|
-              |<----------------- (k + n - 1) cycles -------------->|
-```
+**Timing Progression for $n$ Instructions in a $k$-Stage Pipeline ($k = 5, n = 5$):**
+
+| Instruction | Cycle 1 | Cycle 2 | Cycle 3 | Cycle 4 | Cycle 5 | Cycle 6 | Cycle 7 | Cycle 8 | Cycle 9 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Inst 1** | `IF` | `ID` | `EX` | `MEM` | `WB` | | | | |
+| **Inst 2** | | `IF` | `ID` | `EX` | `MEM` | `WB` | | | |
+| **Inst 3** | | | `IF` | `ID` | `EX` | `MEM` | `WB` | | |
+| **Inst 4** | | | | `IF` | `ID` | `EX` | `MEM` | `WB` | |
+| **Inst 5** | | | | | `IF` | `ID` | `EX` | `MEM` | `WB` |
+
+- **First Instruction Latency:** $k = 5$ clock cycles (Cycles 1–5) to fill the pipeline and retire `Inst 1`.
+- **Total Execution Span:** $(k + n - 1) = 5 + 5 - 1 = 9$ clock cycles to complete all $n = 5$ instructions.
 
 - **Non-Pipelined Execution Time:**
   $$T_{\text{non-pipe}} = n \times (k \cdot \tau)$$
@@ -123,14 +124,12 @@ An ideal $k$-stage pipeline achieves a maximum speedup of $k\times$ over a non-p
 
 ### 3. Structural Hazards and Mitigations
 
-```text
-Structural Conflict Scenario (Unified Memory):
-Cycle:           1      2      3      4      5
-Inst 1 (LOAD):  [IF]   [ID]   [EX]  [MEM]   [WB]  <--- Accesses Unified Memory in MEM stage
-Inst 4 (FETCH):               [IF]   [ID]   ...   <--- Attempts to FETCH from SAME Memory!
-                               ^
-                          [CONFLICT!]
-```
+**Structural Conflict Scenario (Unified Memory):**
+
+| Instruction | Cycle 1 | Cycle 2 | Cycle 3 | Cycle 4 | Cycle 5 | Memory Access Conflict |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Inst 1 (`LOAD`)** | `IF` | `ID` | `EX` | **`MEM`** | `WB` | Accesses Unified Memory in `MEM` stage (Cycle 4) |
+| **Inst 4 (`FETCH`)** | | | | **`IF` (CONFLICT)** | `—` | Attempts to `FETCH` from the same Unified Memory in Cycle 4 |
 
 - **Mitigation: Split L1 Caches (Modified Harvard Architecture):** Modern processors implement physically isolated **L1 Instruction Cache (I-Cache)** and **L1 Data Cache (D-Cache)** on the processor die. Stage 1 (IF) accesses I-Cache simultaneously while Stage 4 (MEM) accesses D-Cache without conflict.
 
@@ -171,14 +170,12 @@ Inst 1: LW  R1, 0(R2)      ; Data only becomes available at END of MEM (Cycle 4)
 Inst 2: ADD R3, R1, R4      ; Needs R1 at START of EX (Cycle 3) -- Cannot forward back in time!
 ```
 
-```text
-Load-Use Hazard with 1-Cycle Stall (Bubble):
-Cycle:        1     2     3     4     5     6     7
-LW R1, 0(R2):[IF]  [ID]  [EX]  [MEM] [WB]
-ADD R3, R1..:      [IF]  [ID]  [STALL][EX]  [MEM] [WB]  <-- 1 Bubble inserted
-                                       ^
-                                       +--- Forwarded from MEM/WB to EX
-```
+**Load-Use Hazard with 1-Cycle Stall (Bubble):**
+
+| Instruction | Cycle 1 | Cycle 2 | Cycle 3 | Cycle 4 | Cycle 5 | Cycle 6 | Cycle 7 | Notes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`LW R1, 0(R2)`** | `IF` | `ID` | `EX` | `MEM` | `WB` | | | `R1` available at end of `MEM` (Cycle 4) |
+| **`ADD R3, R1, R4`** | | `IF` | `ID` | **`STALL`** | `EX` | `MEM` | `WB` | 1 bubble inserted; `R1` forwarded from `MEM/WB` to `EX` at Cycle 5 |
 
 - **Hardware Mitigation:** The **Hazard Detection Unit** inserts a 1-cycle bubble into the pipeline, stalling the `ADD` in ID stage and holding the Program Counter.
 - **Software Mitigation (Compiler Scheduling):** Compilers reorder independent instructions between the `LW` and the dependent instruction to fill the load-delay slot.
@@ -187,14 +184,14 @@ ADD R3, R1..:      [IF]  [ID]  [STALL][EX]  [MEM] [WB]  <-- 1 Bubble inserted
 
 When a branch instruction is fetched in Stage 1 (IF), the CPU does not know if the branch is taken or the branch target address until Stage 2 (ID) or Stage 3 (EX).
 
-```text
-Branch Penalty (2 Stalls if resolved in EX):
-Cycle:        1     2     3     4     5     6
-BEQ Target:  [IF]  [ID]  [EX]  [MEM] [WB]
-Inst 2:            [IF]  [FLUSH] (Squashed)
-Inst 3:                  [IF]  [FLUSH] (Squashed)
-Target Inst:                   [IF]  [ID]  [EX]  ...
-```
+**Branch Penalty (2 Stalls if resolved in `EX`):**
+
+| Instruction | Cycle 1 | Cycle 2 | Cycle 3 | Cycle 4 | Cycle 5 | Cycle 6 | Outcome |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`BEQ Target`** | `IF` | `ID` | `EX` | `MEM` | `WB` | | Branch direction & target resolved in `EX` (Cycle 3) |
+| **`Inst 2` ($PC+4$)** | | `IF` | `FLUSH` | | | | Squashed (1st penalty cycle) |
+| **`Inst 3` ($PC+8$)** | | | `IF` | `FLUSH` | | | Squashed (2nd penalty cycle) |
+| **`Target Inst`** | | | | `IF` | `ID` | `EX` | Correct branch target fetched in Cycle 4 |
 
 #### Branch Hazard Mitigations:
 1. **Static Branch Prediction:**
@@ -240,14 +237,12 @@ Show the cycle-by-cycle pipeline reservation table, indicate where data forwardi
 
 **Solution:**
 
-```text
-Instruction     | 1  | 2  | 3  | 4  | 5  | 6  | 7  | 8  | 9  | Notes
-----------------+----+----+----+----+----+----+----+----+----+-------------------------------------
-I1: LW  R1..    | IF | ID | EX |MEM | WB |    |    |    |    | R1 available at end of MEM (Cycle 4)
-I2: ADD R2,R1.. |    | IF | ID | ST | EX |MEM | WB |    |    | Load-use hazard on R1 -> 1 Stall
-I3: SUB R3,R1.. |    |    | IF | IF | ID | EX |MEM | WB |    | Stalled in IF; forwards R1 from MEM/WB
-I4: OR  R4,R2.. |    |    |    |    | IF | ID | EX |MEM | WB | Forwards R2 from I2's EX/MEM (Cycle 6)
-```
+| Instruction | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Notes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`I1: LW R1, 40(R6)`** | `IF` | `ID` | `EX` | `MEM` | `WB` | | | | | `R1` available at end of `MEM` (Cycle 4) |
+| **`I2: ADD R2, R1, R7`** | | `IF` | `ID` | `ST` | `EX` | `MEM` | `WB` | | | Load-use hazard on `R1` $\rightarrow$ 1 Stall |
+| **`I3: SUB R3, R1, R8`** | | | `IF` | `IF` | `ID` | `EX` | `MEM` | `WB` | | Stalled in `IF`; forwards `R1` from `MEM/WB` |
+| **`I4: OR R4, R2, R5`** | | | | | `IF` | `ID` | `EX` | `MEM` | `WB` | Forwards `R2` from `I2`'s `EX/MEM` (Cycle 6) |
 
 - **Detailed Step Analysis:**
   - `I2 (ADD)` depends on `I1 (LW)` for `R1`. A load-use hazard is detected $\implies$ 1-cycle stall inserted at Cycle 4.

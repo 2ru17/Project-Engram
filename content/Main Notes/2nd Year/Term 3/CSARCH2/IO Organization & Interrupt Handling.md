@@ -34,22 +34,10 @@ status: completed
 
 ### 1. Memory-Mapped I/O vs. Port-Mapped I/O
 
-```text
-Memory-Mapped I/O (ARM, RISC-V, PCIe):
-+-------------------------------------------------------------------------+
-| [ Physical RAM Space (0x00000000 - 0xEFFFFFFF) ]                        |
-+-------------------------------------------------------------------------+
-| [ I/O Device Registers / PCIe BARs (0xF0000000 - 0xFFFFFFFF) ]          |
-+-------------------------------------------------------------------------+
-- Uses standard CPU instructions: MOV [0xF0001000], EAX
-
-Port-Mapped / Isolated I/O (x86 Legacy Ports):
-+------------------------------------+  +--------------------------------+
-| Physical RAM Space (Memory Bus)   |  | Isolated I/O Ports (0x0000-FFFF|
-| (Accessed via standard MOV/LOAD)   |  | (Accessed via IN / OUT instrs) |
-+------------------------------------+  +--------------------------------+
-- Dedicated M/~IO bus control line distinguishes memory vs. I/O transactions.
-```
+| Addressing Scheme | Physical RAM Region | I/O Address Region | CPU Access Instructions | Bus Control Signal |
+| :--- | :--- | :--- | :--- | :--- |
+| **Memory-Mapped I/O (ARM, RISC-V, PCIe)** | Physical RAM Space (`0x00000000 - 0xEFFFFFFF`) | I/O Device Registers / PCIe BARs (`0xF0000000 - 0xFFFFFFFF`, unified space) | Standard CPU instructions (e.g., `MOV [0xF0001000], EAX`) | Unified memory read/write lines (no separate I/O pin) |
+| **Port-Mapped / Isolated I/O (x86 Legacy Ports)** | Physical RAM Space (Memory Bus) | Isolated I/O Ports (`0x0000 - 0xFFFF`, separate I/O space) | Standard `MOV`/`LOAD` for RAM; dedicated `IN` / `OUT` instructions for I/O | Dedicated `M/~IO` ($M/\overline{IO}$) bus control line distinguishes memory vs. I/O transactions |
 
 | Architectural Feature | Memory-Mapped I/O (MMIO) | Port-Mapped I/O (PMIO) |
 | :--- | :--- | :--- |

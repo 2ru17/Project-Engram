@@ -36,26 +36,11 @@ status: completed
 
 In computer systems engineering, a clear distinction is maintained between the layers of abstraction:
 
-```text
-+-----------------------------------------------------------------------+
-| Application Software & High-Level Languages (C, Python, Java, Rust)   |
-+-----------------------------------------------------------------------+
-                                  |
-                                  v
-+-----------------------------------------------------------------------+
-| Computer Architecture (ISA): Registers, Instructions, Addressing Modes|
-+-----------------------------------------------------------------------+
-                                  |
-                                  v
-+-----------------------------------------------------------------------+
-| Computer Organization (Microarchitecture): Single-Bus Datapath,       |
-| Pipelining, Control Store, Cache Mapping, ALU Hardware Engines        |
-+-----------------------------------------------------------------------+
-                                  |
-                                  v
-+-----------------------------------------------------------------------+
-| Physical Hardware Implementation: CMOS Gates, FinFETs, 3nm Silicon    |
-+-----------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    App["Application Software & High-Level Languages (C, Python, Java, Rust)"] --> ISA["Computer Architecture (ISA): Registers, Instructions, Addressing Modes"]
+    ISA --> Org["Computer Organization (Microarchitecture): Single-Bus Datapath, Pipelining, Control Store, Cache Mapping, ALU Hardware Engines"]
+    Org --> Impl["Physical Hardware Implementation: CMOS Gates, FinFETs, 3nm Silicon"]
 ```
 
 1. **Architecture Level (What the machine does):**
@@ -75,21 +60,18 @@ In computer systems engineering, a clear distinction is maintained between the l
 
 The stored-program concept forms the bedrock of universal computation. Prior to this innovation, computers were programmed by manually rewiring patch cables or physically altering hardware switches (e.g., ENIAC).
 
-```text
-Von Neumann Architecture:
-+-------------------+       Unified System Bus       +-------------------+
-|                   | <============================> |  Unified Memory   |
-|        CPU        |   (Instructions & Data Share   |   (Instructions   |
-| (Control + ALU)   |    Same Address/Data Bus)      |      + Data)      |
-+-------------------+                                +-------------------+
+```mermaid
+flowchart LR
+    subgraph VonNeumann["Von Neumann Architecture"]
+        direction LR
+        VN_CPU["CPU (Control + ALU)"] <-->|"Unified System Bus (Instructions & Data)"| VN_Mem["Unified Memory (Instructions + Data)"]
+    end
 
-Harvard Architecture:
-+-------------------+    Instruction Bus (Fetch)     +-------------------+
-|                   | =============================> |  Instruction RAM  |
-|        CPU        |                                +-------------------+
-| (Control + ALU)   |       Data Bus (Read/Write)    +-------------------+
-|                   | <============================> |     Data RAM      |
-+-------------------+                                +-------------------+
+    subgraph Harvard["Harvard Architecture"]
+        direction LR
+        H_CPU["CPU (Control + ALU)"] -->|"Instruction Bus (Fetch)"| H_IMem["Instruction RAM"]
+        H_CPU <-->|"Data Bus (Read/Write)"| H_DMem["Data RAM"]
+    end
 ```
 
 - **Von Neumann Model:**

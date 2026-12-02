@@ -41,42 +41,42 @@ status: completed
 
 Virtual memory partitions addresses into a **Page Number** and a **Page Offset**:
 
-```text
-Virtual Address Space:                       Physical Memory (DRAM):
-+---------------------+-------------+       +---------------------+-------------+
-| Virtual Page Number | Page Offset |       | Physical Page Number| Page Offset |
-|       (VPN)         |    (VPO)    |       |        (PPN)        |    (PPO)    |
-+---------------------+-------------+       +---------------------+-------------+
-       n - p bits          p bits                  m - p bits          p bits
-```
+| Address Type | Upper Field (Page Number) | Upper Bit Width | Lower Field (Offset) | Lower Bit Width | Total Width |
+| :--- | :--- | :---: | :--- | :---: | :---: |
+| **Virtual Address Space** | Virtual Page Number (`VPN`) | $n - p\text{ bits}$ | Virtual Page Offset (`VPO`) | $p\text{ bits}$ | $n\text{ bits}$ |
+| **Physical Memory (DRAM)** | Physical Page Number (`PPN`) | $m - p\text{ bits}$ | Physical Page Offset (`PPO`) | $p\text{ bits}$ | $m\text{ bits}$ |
 
 - **Offset Invariant:** The low-order $p$ bits representing the offset within the page are identical in both virtual and physical addresses ($VPO = PPO$).
 - **Page Size Formulation:**
   $$\text{Page Size } P = 2^p \quad (\text{e.g., } P = 4\text{ KiB} = 4096\text{ B} \implies p = 12\text{ bits})$$
 
-```text
-Address Translation Mechanics:
-Virtual Address: [   VPN   |   VPO   ]
-                      |         |
-                      v         |
-             +----------------+ |
-             |   PAGE TABLE   | |
-             | VPN -> PPN Map | |
-             +----------------+ |
-                      |         |
-                      v         v
-Physical Address:[   PPN   |   PPO   ]
+```mermaid
+flowchart TD
+    subgraph VA["Virtual Address (n bits)"]
+        direction LR
+        VPN["Virtual Page Number (VPN)"]
+        VPO["Virtual Page Offset (VPO)"]
+    end
+
+    VPN -->|"Index Lookup"| PT["Page Table (VPN -> PPN Map)"]
+
+    subgraph PA["Physical Address (m bits)"]
+        direction LR
+        PPN["Physical Page Number (PPN)"]
+        PPO["Physical Page Offset (PPO)"]
+    end
+
+    PT -->|"Translated Frame"| PPN
+    VPO -->|"Unchanged (VPO == PPO)"| PPO
 ```
 
 ### 2. Page Table Entry (PTE) Anatomy
 
 A standard 32-bit or 64-bit Page Table Entry contains both the translated frame base address and status/protection flags:
 
-```text
-+---+---+---+---+-----+-----+-----------------------------------------------+
-| V | D | R | U | R/W | X/D |          Physical Page Number (PPN)           |
-+---+---+---+---+-----+-----+-----------------------------------------------+
-```
+| Field | `V` | `D` | `R` | `U` | `R/W` | `X/D` | `PPN` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Attribute** | Valid Bit | Dirty Bit | Reference / Access Bit | User / Supervisor | Read / Write | Execute Disable | Physical Page Number (Frame Base) |
 
 - **Valid Bit ($V$):** $1 =$ Page is resident in physical DRAM; $0 =$ Page is on disk (access triggers Page Fault).
 - **Dirty Bit ($D$):** $1 =$ Page was modified by a write; must be written back to disk swap space when evicted.
@@ -93,18 +93,20 @@ $$\text{Page Table Size} = 1,048,576 \times 4\text{ bytes/PTE} = 4\text{ MiB per
 
 To avoid wasting 4 MiB of DRAM for sparsely allocated processes, **Two-Level Paging** divides the VPN into a **Page Directory Index** and a **Page Table Index**:
 
-```text
-Two-Level Address Partitioning (32-bit Virtual Address):
-+--------------------------+--------------------------+-------------------------+
-| Page Directory Idx (10b) |  Page Table Idx (10b)    |    Page Offset (12b)    |
-+--------------------------+--------------------------+-------------------------+
-            |                          |                           |
-            v                          v                           |
-     [Page Directory]          [Page Table Page]                   |
-     (Points to Table)         (Points to PPN)                     |
-            |                          |                           |
-            +--------------------------+                           v
-                                                     [ Physical Memory Byte ]
+```mermaid
+flowchart TD
+    subgraph VA32["32-bit Virtual Address Partitioning"]
+        direction LR
+        PDI["Page Directory Index (10 bits)"]
+        PTI["Page Table Index (10 bits)"]
+        PO["Page Offset (12 bits)"]
+    end
+
+    PDI -->|"Indexes Root Table (CR3)"| PD["Page Directory (Points to Page Table)"]
+    PD -->|"Base Addr of 2nd-Level Table"| PTP["Page Table Page (Points to PPN)"]
+    PTI -->|"Selects PTE"| PTP
+    PTP -->|"Resolved Frame (PPN)"| PA["Physical Memory Byte (PPN + Page Offset)"]
+    PO -->|"12-bit Offset"| PA
 ```
 
 - **Memory Saving:** Unallocated regions of virtual memory do not need physical Page Table Pages; only the 4 KiB root Page Directory must always be resident in DRAM.

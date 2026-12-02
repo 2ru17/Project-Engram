@@ -36,15 +36,10 @@ status: completed
 
 Every cache line frame contains both the payload data and architectural metadata:
 
-```text
-+---+---+-------------------------+-----------------------------------------+
-| V | D |       TAG Field         |             DATA BLOCK PAYLOAD          |
-|1b |1b |       (t bits)          |           (Block Size * 8 bits)         |
-+---+---+-------------------------+-----------------------------------------+
-  ^   ^
-  |   +-- Dirty Bit (1 = Modified in cache, 0 = Clean)
-  +------ Valid Bit (1 = Frame holds valid data, 0 = Cold/Invalid)
-```
+| Field | Valid Bit ($V$) | Dirty Bit ($D$) | TAG Field | DATA Block Payload |
+| :--- | :--- | :--- | :--- | :--- |
+| **Width** | 1 bit | 1 bit | $t$ bits | $\text{Block Size} \times 8$ bits |
+| **Meaning** | `1` = Valid data, `0` = Cold/Invalid | `1` = Modified in cache, `0` = Clean | High-order block identifier | Cached memory block bytes |
 
 ```mermaid
 flowchart TD
@@ -70,29 +65,28 @@ In Direct Mapping, main memory block $B$ maps strictly to cache line index $i$:
 $$i = B \pmod N$$
 where $N = 2^k$ is the total number of cache lines.
 
-```text
-Direct-Mapped Address Partitioning (n bits total):
-+-------------------------------+-----------------------+-----------------------+
-|          TAG (t bits)         |     LINE (k bits)     |     WORD (w bits)     |
-+-------------------------------+-----------------------+-----------------------+
- n - k - w bits                  k = log2(Lines)         w = log2(Bytes/Block)
-```
+| Address Field ($n$ bits total) | TAG ($t$ bits) | LINE ($k$ bits) | WORD ($w$ bits) |
+| :--- | :--- | :--- | :--- |
+| **Bit Width** | $t = n - k - w$ | $k = \log_2(\text{Lines})$ | $w = \log_2(\text{Bytes/Block})$ |
 
-```text
-Direct-Mapped Hardware Matching:
-Address: [ TAG ] [ LINE ] [ WORD ]
-                     |
-                     v (k-bit Decoder)
-             Select Line k
-                     |
-         +-----------v-----------+
-Line k:  | V | TAG_k | DATA_k    |
-         +---+-------+-----------+
-           |     |         |
-           |     v         |
-     V=1? -+-> [ =? ] <----+ (Compare incoming TAG with TAG_k)
-                 |
-             Hit / Miss
+```mermaid
+flowchart TD
+    Addr["Address (TAG, LINE, WORD)"] --> TagIn["Incoming TAG"]
+    Addr --> LineIn["LINE (k bits)"]
+    Addr --> WordIn["WORD (w bits)"]
+
+    LineIn -->|"k-bit Decoder"| LineSel["Select Line k (V, TAG_k, DATA_k)"]
+    LineSel --> VCheck{"V == 1?"}
+    LineSel --> TagStored["Stored TAG_k"]
+    LineSel --> DataStored["Stored DATA_k"]
+
+    TagIn --> Comp{"TAG == TAG_k?"}
+    TagStored --> Comp
+    VCheck --> HitGate["Hit / Miss (AND Gate)"]
+    Comp --> HitGate
+    DataStored --> Mux["Word Output"]
+    WordIn --> Mux
+    HitGate --> Mux
 ```
 
 - **Pros:** Minimal hardware complexity; requires only **1 comparator**; fastest hit time.
@@ -102,28 +96,20 @@ Line k:  | V | TAG_k | DATA_k    |
 
 In Fully Associative Mapping, a main memory block can be placed in any vacant or evicted line. There is no line index in the address.
 
-```text
-Fully Associative Address Partitioning (n bits total):
-+-------------------------------------------------------+-----------------------+
-|                     TAG (t bits)                      |     WORD (w bits)     |
-+-------------------------------------------------------+-----------------------+
- t = n - w bits                                          w = log2(Bytes/Block)
-```
+| Address Field ($n$ bits total) | TAG ($t$ bits) | WORD ($w$ bits) |
+| :--- | :--- | :--- |
+| **Bit Width** | $t = n - w$ | $w = \log_2(\text{Bytes/Block})$ |
 
-```text
-Fully Associative Hardware Matching:
-Address: [ TAG ] [ WORD ]
-             |
-             +------------+------------+ ... (Broadcast TAG to ALL lines)
-             |            |            |
-             v            v            v
-        +---------+  +---------+  +---------+
-Line 0: | Comp #0 |  | Comp #1 |  | Comp #N | Line N-1
-        +---------+  +---------+  +---------+
-             |            |            |
-             +------------+------------+
-                          |
-                   OR Reduction Tree ---> Hit / Miss
+```mermaid
+flowchart TD
+    Addr["Address (TAG, WORD)"] -->|"Broadcast TAG to ALL lines"| C0["Line 0: Comp 0"]
+    Addr -->|"Broadcast TAG to ALL lines"| C1["Line 1: Comp 1"]
+    Addr -->|"Broadcast TAG to ALL lines"| CN["Line N-1: Comp N-1"]
+
+    C0 --> ORTree["OR Reduction Tree"]
+    C1 --> ORTree
+    CN --> ORTree
+    ORTree --> Result["Hit / Miss"]
 ```
 
 - **Pros:** Completely eliminates conflict misses; maximizes storage utilization.
@@ -136,13 +122,9 @@ $k$-Way Set-Associative mapping combines the search efficiency of direct mapping
 $$\text{Total Sets } S = \frac{\text{Total Cache Lines } N}{k}$$
 $$\text{Set Index } s = B \pmod S$$
 
-```text
-k-Way Set-Associative Address Partitioning (n bits total):
-+-------------------------------+-----------------------+-----------------------+
-|          TAG (t bits)         |      SET (s bits)     |     WORD (w bits)     |
-+-------------------------------+-----------------------+-----------------------+
- t = n - s - w bits              s = log2(Sets)          w = log2(Bytes/Block)
-```
+| Address Field ($n$ bits total) | TAG ($t$ bits) | SET ($s$ bits) | WORD ($w$ bits) |
+| :--- | :--- | :--- | :--- |
+| **Bit Width** | $t = n - s - w$ | $s = \log_2(\text{Sets})$ | $w = \log_2(\text{Bytes/Block})$ |
 
 ```mermaid
 flowchart TD

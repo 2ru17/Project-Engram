@@ -22,23 +22,21 @@ In digital computing, fixed-point representations suffer from a severe dynamic r
 
 $$\text{Value} = (-1)^{\text{Sign}} \times \text{Significand} \times 2^{\text{Exponent}}$$
 
-```text
-IEEE-754 Single Precision (32-bit):
- 1 bit       8 bits                  23 bits
-┌──────┬──────────────────┬───────────────────────────────────────┐
-│ Sign │  Biased Exponent │         Fraction (Mantissa)           │
-│ (S)  │       (E)        │                 (F)                   │
-└──────┴──────────────────┴───────────────────────────────────────┘
- 31     30              23 22                                    0
+**IEEE-754 Single Precision (32-bit):**
 
-IEEE-754 Double Precision (64-bit):
- 1 bit       11 bits                 52 bits
-┌──────┬──────────────────┬───────────────────────────────────────┐
-│ Sign │  Biased Exponent │         Fraction (Mantissa)           │
-│ (S)  │       (E)        │                 (F)                   │
-└──────┴──────────────────┴───────────────────────────────────────┘
- 63     62              52 51                                    0
-```
+| Field | Bit Width | Bit Range |
+| :--- | :---: | :---: |
+| Sign ($S$) | 1 bit | Bit 31 |
+| Biased Exponent ($E$) | 8 bits | Bits 30..23 |
+| Fraction / Mantissa ($F$) | 23 bits | Bits 22..0 |
+
+**IEEE-754 Double Precision (64-bit):**
+
+| Field | Bit Width | Bit Range |
+| :--- | :---: | :---: |
+| Sign ($S$) | 1 bit | Bit 63 |
+| Biased Exponent ($E$) | 11 bits | Bits 62..52 |
+| Fraction / Mantissa ($F$) | 52 bits | Bits 51..0 |
 
 ### 1. Structural Parameters of IEEE-754 Formats
 
@@ -51,24 +49,16 @@ IEEE-754 Double Precision (64-bit):
 
 IEEE-754 partitions the exponent field $E$ into special regimes:
 
-```text
-                  ┌─────────────────┬──────────────────┐
-                  │      E = 0      │   1 <= E <= Emax │
-                  ├────────┬────────┼──────────────────┤
-                  │ F = 0  │ F != 0 │                  │
-                  ├────────┼────────┼──────────────────┤
-                  │ Zero   │Subnorm │ Normalized Number│
-                  │ (+/-0) │(Denorm)│                  │
-                  └────────┴────────┴──────────────────┘
-                                    ┌──────────────────┐
-                                    │     E = Emax     │
-                                    ├────────┬─────────┤
-                                    │ F = 0  │  F != 0 │
-                                    ├────────┼─────────┤
-                                    │Infinity│   NaN   │
-                                    │ (+/-oo)│(Quiet/  │
-                                    │        │Signal)  │
-                                    └────────┴─────────┘
+```mermaid
+flowchart TD
+    Root["IEEE-754 Biased Exponent (E) & Fraction (F)"] --> E0["E = 0 (All Zeros)"]
+    Root --> Enorm["1 <= E <= 2^k - 2 (Normal Range, E < Emax)"]
+    Root --> Emax["E = Emax (All Ones, 2^k - 1)"]
+    E0 --> E0F0["F = 0"] --> Zero["Signed Zero (+0 / -0)"]
+    E0 --> E0F1["F != 0"] --> Subnorm["Subnormal (Denormalized)"]
+    Enorm --> Norm["Normalized Number"]
+    Emax --> EmF0["F = 0"] --> Inf["Infinity (+inf / -inf)"]
+    Emax --> EmF1["F != 0"] --> NaN["NaN (Quiet / Signaling)"]
 ```
 
 1. **Normalized Numbers ($1 \le E \le 2^k - 2$):**
